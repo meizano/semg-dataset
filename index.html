@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR Finger Keyboard</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
+    .overlay {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 100; pointer-events: none; text-align: center;
+    }
+    .overlay h1 { color: #4488ff; font-size: 20px; margin: 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
+    .overlay p { color: #aaa; font-size: 12px; margin: 4px 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
+  </style>
+</head>
+<body>
+  <div class="overlay">
+    <h1>VR Finger Keyboard</h1>
+    <p>Enter VR or click a panel to select a version</p>
+  </div>
+
+  <a-scene background="color: #0a0a1a" renderer="antialias: true">
+
+    <!-- Lighting -->
+    <a-entity light="type: ambient; intensity: 0.6"></a-entity>
+    <a-entity light="type: directional; intensity: 0.4" position="0 1 1"></a-entity>
+
+    <!-- Camera with gaze cursor (fuse-based selection) -->
+    <a-entity camera position="0 1.6 0"
+              cursor="fuse: true; fuseTimeout: 2000"
+              raycaster="objects: .selectable; far: 20">
+    </a-entity>
+
+    <!-- VR controller support (laser pointers) -->
+    <a-entity laser-controls="hand: right" raycaster="objects: .selectable; far: 20"
+              line="color: #4488ff; opacity: 0.5"></a-entity>
+    <a-entity laser-controls="hand: left" raycaster="objects: .selectable; far: 20"
+              line="color: #4488ff; opacity: 0.5"></a-entity>
+
+    <!-- Title -->
+    <a-text value="VR Finger Keyboard" align="center" color="#4488ff" width="6"
+            position="0 2.8 -4"></a-text>
+    <a-text value="Type using 12 buttons (A-L) on your right hand fingers" align="center" color="#888888" width="5"
+            position="0 2.3 -4"></a-text>
+
+    <!-- Quest panel -->
+    <a-entity id="quest-panel" class="selectable"
+              geometry="primitive: plane; width: 1.8; height: 1.3"
+              material="color: #1a1a3e; opacity: 0.9; side: double"
+              position="-1.3 1.6 -4">
+      <a-text value="VR Headset" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
+      <a-text value="(Quest 3, etc.)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
+      <a-text value="WebXR Hand Tracking" align="center" color="#4488ff" width="2.5" position="0 -0.1 0.01"></a-text>
+      <a-text value="Native 3D joint tracking" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
+    </a-entity>
+
+    <!-- Cardboard panel -->
+    <a-entity id="cardboard-panel" class="selectable"
+              geometry="primitive: plane; width: 1.8; height: 1.3"
+              material="color: #1a1a3e; opacity: 0.9; side: double"
+              position="1.3 1.6 -4">
+      <a-text value="Google Cardboard" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
+      <a-text value="(Phone + Cardboard)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
+      <a-text value="Camera Hand Tracking" align="center" color="#4488ff" width="2.5" position="0 -0.1 0.01"></a-text>
+      <a-text value="MediaPipe via phone camera" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
+    </a-entity>
+
+    <!-- Instructions -->
+    <a-text value="Look at a panel for 2 seconds to select" align="center" color="#666666" width="4"
+            position="0 0.6 -4"></a-text>
+
+    <!-- Floor -->
+    <a-plane geometry="width: 20; height: 20" rotation="-90 0 0" position="0 0 0"
+             material="color: #0a0a1a"></a-plane>
+
+  </a-scene>
+
+  <script>
+    // Navigation on click (works with gaze fuse, mouse click, and controller trigger)
+    document.querySelector('#quest-panel').addEventListener('click', function () {
+      window.location.href = 'quest-version.html';
+    });
+    document.querySelector('#cardboard-panel').addEventListener('click', function () {
+      window.location.href = 'cardboard-version.html';
+    });
+
+    // Visual feedback on hover
+    var qp = document.querySelector('#quest-panel');
+    var cp = document.querySelector('#cardboard-panel');
+
+    qp.addEventListener('mouseenter', function () {
+      qp.setAttribute('material', 'color: #2a2a6e; opacity: 1.0');
+    });
+    qp.addEventListener('mouseleave', function () {
+      qp.setAttribute('material', 'color: #1a1a3e; opacity: 0.9');
+    });
+    cp.addEventListener('mouseenter', function () {
+      cp.setAttribute('material', 'color: #2a2a6e; opacity: 1.0');
+    });
+    cp.addEventListener('mouseleave', function () {
+      cp.setAttribute('material', 'color: #1a1a3e; opacity: 0.9');
+    });
+
+    // Generate decorative starfield
+    var scene = document.querySelector('a-scene');
+    for (var i = 0; i < 150; i++) {
+      var star = document.createElement('a-entity');
+      star.setAttribute('geometry', 'primitive: sphere; radius: 0.015');
+      star.setAttribute('material', 'color: white; shader: flat');
+      star.setAttribute('position',
+        ((Math.random() - 0.5) * 30) + ' ' +
+        ((Math.random() - 0.5) * 15 + 5) + ' ' +
+        ((Math.random() - 0.5) * 15 - 5));
+      scene.appendChild(star);
+    }
+  </script>
+</body>
+</html>
