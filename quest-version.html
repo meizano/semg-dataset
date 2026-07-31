@@ -6,6 +6,7 @@
   <title>VR Finger Keyboard - Quest</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="./js/finger-keyboard-quest.js"></script>
+  <script src="./js/gaze-cursor.js"></script>
   <style>
     body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
     .overlay {
@@ -31,7 +32,8 @@
     <!-- Camera with gaze cursor (for Home / Backspace / Clear buttons) -->
     <a-entity camera position="0 1.6 0"
               cursor="fuse: true; fuseTimeout: 2000"
-              raycaster="objects: .selectable; far: 10">
+              raycaster="objects: .selectable; far: 10"
+              gaze-cursor>
     </a-entity>
 
     <!-- Right hand: hand model + finger keyboard buttons -->
@@ -49,26 +51,26 @@
 
     <!-- Home button -->
     <a-entity class="selectable" id="home-btn"
-              geometry="primitive: plane; width: 0.35; height: 0.18"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
               position="0.95 1.85 -1.2">
-      <a-text value="Home" align="center" color="white" width="1" position="0 0 0.01"></a-text>
+      <a-text value="Home" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Backspace button -->
     <a-entity class="selectable" id="backspace-btn"
-              geometry="primitive: plane; width: 0.35; height: 0.18"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
               position="-0.95 1.85 -1.2">
-      <a-text value="Del" align="center" color="white" width="1" position="0 0 0.01"></a-text>
+      <a-text value="Delete" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Clear button -->
     <a-entity class="selectable" id="clear-btn"
-              geometry="primitive: plane; width: 0.35; height: 0.18"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
               position="0 1.0 -1.2">
-      <a-text value="Clear" align="center" color="white" width="1" position="0 0 0.01"></a-text>
+      <a-text value="Clear" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Instructions -->

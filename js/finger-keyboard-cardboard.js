@@ -7,39 +7,31 @@
  */
 AFRAME.registerComponent('finger-keyboard-cardboard', {
   schema: {
-    pressThreshold: { default: 0.03 },   // 3% normalized screen distance for a press
-    hoverThreshold: { default: 0.05 },   // 5% normalized screen distance for hover
-    debounceTime: { default: 400 },     // ms per-button cooldown
-    buttonRadius: { default: 0.06 },     // 6cm sphere radius (larger for distance viewing)
-    planeWidth: { default: 4 },          // width of the video background plane
-    planeHeight: { default: 3 },         // height of the video background plane
-    planeY: { default: 1.5 },            // Y position of the video background plane
-    planeZ: { default: -2 },             // Z position of the video background plane
-    smoothing: { default: 0.3 },         // 0-1 exponential smoothing for landmarks
+    pressThreshold: { default: 0.03 },
+    hoverThreshold: { default: 0.05 },
+    debounceTime: { default: 400 },
+    buttonRadius: { default: 0.06 },
+    planeWidth: { default: 4 },
+    planeHeight: { default: 3 },
+    planeY: { default: 1.5 },
+    planeZ: { default: -2 },
+    smoothing: { default: 0.3 },
   },
 
   init: function () {
-    // MediaPipe Hands landmark indices (21 landmarks per hand):
-    // 0:wrist  1:thumb_cmc  2:thumb_mcp  3:thumb_ip  4:thumb_tip
-    // 5:index_mcp  6:index_pip  7:index_dip  8:index_tip
-    // 9:middle_mcp  10:middle_pip  11:middle_dip  12:middle_tip
-    // 13:ring_mcp  14:ring_pip  15:ring_dip  16:ring_tip
-    // 17:little_mcp  18:little_pip  19:little_dip  20:little_tip
-    //
-    // Phalanges per finger: proximal = MCP↔PIP, intermediate = PIP↔DIP, distal = DIP↔TIP
     this.buttonLayout = [
-      { letter: 'A', lm1: 7,  lm2: 8 },   // index distal
-      { letter: 'B', lm1: 6,  lm2: 7 },   // index intermediate
-      { letter: 'C', lm1: 5,  lm2: 6 },   // index proximal
-      { letter: 'D', lm1: 11, lm2: 12 },  // middle distal
-      { letter: 'E', lm1: 10, lm2: 11 },  // middle intermediate
-      { letter: 'F', lm1: 9,  lm2: 10 },  // middle proximal
-      { letter: 'G', lm1: 15, lm2: 16 },  // ring distal
-      { letter: 'H', lm1: 14, lm2: 15 },  // ring intermediate
-      { letter: 'I', lm1: 13, lm2: 14 },  // ring proximal
-      { letter: 'J', lm1: 19, lm2: 20 },  // little distal
-      { letter: 'K', lm1: 18, lm2: 19 },  // little intermediate
-      { letter: 'L', lm1: 17, lm2: 18 },  // little proximal
+      { letter: 'A', lm1: 7,  lm2: 8 },
+      { letter: 'B', lm1: 6,  lm2: 7 },
+      { letter: 'C', lm1: 5,  lm2: 6 },
+      { letter: 'D', lm1: 11, lm2: 12 },
+      { letter: 'E', lm1: 10, lm2: 11 },
+      { letter: 'F', lm1: 9,  lm2: 10 },
+      { letter: 'G', lm1: 15, lm2: 16 },
+      { letter: 'H', lm1: 14, lm2: 15 },
+      { letter: 'I', lm1: 13, lm2: 14 },
+      { letter: 'J', lm1: 19, lm2: 20 },
+      { letter: 'K', lm1: 18, lm2: 19 },
+      { letter: 'L', lm1: 17, lm2: 18 },
     ];
 
     this.landmarks = null;
@@ -48,7 +40,6 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
     this.textDisplay = document.querySelector('#typed-text');
     this.statusText = document.querySelector('#status-text');
 
-    // Create button entities
     this.buttonEntities = [];
     this.buttonStates = [];
     var self = this;
@@ -72,7 +63,6 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
       self.buttonStates.push({ hovered: false, lastPress: 0 });
     });
 
-    // Get or create video element
     this.videoEl = document.querySelector('#camera-video');
     if (!this.videoEl) {
       this.videoEl = document.createElement('video');
@@ -89,32 +79,53 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
   setupCamera: function () {
     var self = this;
     if (this.statusText) this.statusText.setAttribute('value', 'Requesting camera access...');
+    console.log('[finger-keyboard-cardboard] Requesting camera access...');
 
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+    }).catch(function () {
+      console.log('[finger-keyboard-cardboard] Rear camera not available, trying any camera...');
+      return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
     }).then(function (stream) {
+      console.log('[finger-keyboard-cardboard] Camera stream obtained');
       self.videoEl.srcObject = stream;
       return self.videoEl.play();
     }).then(function () {
+      console.log('[finger-keyboard-cardboard] Video playing:', self.videoEl.videoWidth, 'x', self.videoEl.videoHeight);
+      var plane = document.querySelector('#video-plane');
+      if (plane && plane.components.material && plane.components.material.material.map) {
+        plane.components.material.material.map.needsUpdate = true;
+      }
       if (self.statusText) self.statusText.setAttribute('value', 'Loading hand tracking model...');
       self.waitForMediaPipe();
     }).catch(function (err) {
-      console.error('Camera access failed:', err);
+      console.error('[finger-keyboard-cardboard] Camera access failed:', err);
       if (self.statusText) self.statusText.setAttribute('value', 'Camera access denied. Please allow camera and reload.');
     });
   },
 
   waitForMediaPipe: function () {
     var self = this;
-    if (typeof Hands === 'undefined') {
-      setTimeout(function () { self.waitForMediaPipe(); }, 100);
-      return;
+    var waitStart = performance.now();
+
+    function check() {
+      if (typeof Hands !== 'undefined') {
+        console.log('[finger-keyboard-cardboard] MediaPipe Hands class loaded');
+        self.setupMediaPipe();
+      } else if (performance.now() - waitStart > 15000) {
+        console.error('[finger-keyboard-cardboard] MediaPipe Hands failed to load after 15s');
+        if (self.statusText) self.statusText.setAttribute('value', 'Hand tracking model failed to load. Check connection.');
+      } else {
+        setTimeout(check, 100);
+      }
     }
-    this.setupMediaPipe();
+    check();
   },
 
   setupMediaPipe: function () {
     var self = this;
+    console.log('[finger-keyboard-cardboard] Setting up MediaPipe Hands...');
+
     var hands = new Hands({
       locateFile: function (file) {
         return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/' + file;
@@ -137,8 +148,8 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
       }
     });
     this.hands = hands;
+    console.log('[finger-keyboard-cardboard] MediaPipe Hands ready, starting frame processing');
 
-    // Process video frames
     function processFrame() {
       if (self.hands && self.videoEl.readyState >= 2) {
         self.hands.send({ image: self.videoEl });

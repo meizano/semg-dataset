@@ -7,6 +7,7 @@
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js"></script>
   <script src="./js/finger-keyboard-cardboard.js"></script>
+  <script src="./js/gaze-cursor.js"></script>
   <style>
     body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
     .overlay {
@@ -20,11 +21,12 @@
 <body>
   <div class="overlay">
     <h1>Cardboard Version</h1>
-    <p>Allow camera access, then enter VR</p>
+    <p>Allow camera access — works without VR for testing</p>
   </div>
 
-  <!-- Hidden video element for camera feed -->
-  <video id="camera-video" autoplay playsinline muted style="display:none;"></video>
+  <!-- Video element for camera feed (visible as small preview for debugging) -->
+  <video id="camera-video" autoplay playsinline muted
+         style="position:fixed; bottom:5px; right:5px; width:160px; height:120px; z-index:50; border:1px solid #333; border-radius:4px; object-fit:cover;"></video>
 
   <a-scene background="color: #0f0f1e" renderer="antialias: true; logarithmicDepthBuffer: true">
 
@@ -35,7 +37,8 @@
     <!-- Camera with gaze cursor (for Home / Del / Clear buttons) -->
     <a-entity camera position="0 1.6 0"
               cursor="fuse: true; fuseTimeout: 2000"
-              raycaster="objects: .selectable; far: 10">
+              raycaster="objects: .selectable; far: 10"
+              gaze-cursor>
     </a-entity>
 
     <!-- Camera feed background plane -->
@@ -65,7 +68,7 @@
               geometry="primitive: plane; width: 0.5; height: 0.25"
               material="color: #333333; opacity: 0.8; side: double"
               position="1.5 0.3 -1.5">
-      <a-text value="Home" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
+      <a-text value="Home" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Backspace button -->
@@ -73,7 +76,7 @@
               geometry="primitive: plane; width: 0.5; height: 0.25"
               material="color: #333333; opacity: 0.8; side: double"
               position="-1.5 0.3 -1.5">
-      <a-text value="Delete" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
+      <a-text value="Delete" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Clear button -->
@@ -81,7 +84,7 @@
               geometry="primitive: plane; width: 0.5; height: 0.25"
               material="color: #333333; opacity: 0.8; side: double"
               position="0 0.3 -1.5">
-      <a-text value="Clear" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
+      <a-text value="Clear" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Instructions -->

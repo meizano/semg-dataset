@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VR Finger Keyboard</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="./js/gaze-cursor.js"></script>
   <style>
     body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
     .overlay {
@@ -30,7 +31,8 @@
     <!-- Camera with gaze cursor (fuse-based selection) -->
     <a-entity camera position="0 1.6 0"
               cursor="fuse: true; fuseTimeout: 2000"
-              raycaster="objects: .selectable; far: 20">
+              raycaster="objects: .selectable; far: 20"
+              gaze-cursor>
     </a-entity>
 
     <!-- VR controller support (laser pointers) -->
