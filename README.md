@@ -4,14 +4,12 @@ A WebVR application for typing using 12 buttons (A–L) arranged across the segm
 
 ## Features
 
-- **Landing Page** — VR menu scene to choose between two versions
-- **Quest Version** — For dedicated VR headsets (Meta Quest 3, etc.) using native WebXR hand tracking
+- **Landing Page** — VR menu scene to choose between versions
+- **Quest 3 Mixed Reality Version (`quest3-mr-keyboard.html`)** — Dedicated MR experience with WebXR passthrough, minimalist geometric hand tracking, 12 buttons (A-L), scale-pulse & color-flash animation feedback, and Exit VR button
 - **Cardboard Version** — For Google Cardboard using phone camera hand tracking via MediaPipe Hands
-- **Gaze-based navigation** — Look at panels/buttons for 2 seconds to select (works with Cardboard, Quest, and desktop)
-- **Visual feedback** — Buttons change color on hover (yellow) and press (green flash)
-- **Text display** — Typed text shown on a panel in front of the user
-- **Backspace & Clear** — Gaze-activated buttons to delete or clear text
-- **Home navigation** — Return to landing page from either version
+- **Gaze-based navigation** — Look at panels/buttons for 2 seconds to select
+- **Visual feedback** — Buttons scale pulse & flash green on press
+- **Text display & Controls** — Home, Delete, Clear, and Exit VR buttons
 
 ## Button Layout
 

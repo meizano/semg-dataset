@@ -52,10 +52,10 @@
               geometry="primitive: plane; width: 1.8; height: 1.3"
               material="color: #1a1a3e; opacity: 0.9; side: double"
               position="-1.3 1.6 -4">
-      <a-text value="VR Headset" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
-      <a-text value="(Quest 3, etc.)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
+      <a-text value="Quest 3 MR" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
+      <a-text value="(Mixed Reality Passthrough)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
       <a-text value="WebXR Hand Tracking" align="center" color="#4488ff" width="2.5" position="0 -0.1 0.01"></a-text>
-      <a-text value="Native 3D joint tracking" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
+      <a-text value="Minimalist hand + animations" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
     </a-entity>
 
     <!-- Cardboard panel -->
@@ -82,7 +82,7 @@
   <script>
     // Navigation on click (works with gaze fuse, mouse click, and controller trigger)
     document.querySelector('#quest-panel').addEventListener('click', function () {
-      window.location.href = 'quest-version.html';
+      window.location.href = 'quest3-mr-keyboard.html';
     });
     document.querySelector('#cardboard-panel').addEventListener('click', function () {
       window.location.href = 'cardboard-version.html';
