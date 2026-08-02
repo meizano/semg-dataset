@@ -96,7 +96,7 @@ vr_finger_keyboard_12_button/
 
 ## Technology Stack
 
-- **A-Frame 1.5.0** — WebXR framework for VR scene management
+- **A-Frame 1.8.0** — WebXR framework for VR scene management
 - **WebXR Hand Tracking API** — Native 3D hand joint tracking (Quest version)
 - **MediaPipe Hands** — Camera-based 2D hand landmark tracking (Cardboard version)
 - **Three.js** — 3D rendering (included with A-Frame)
