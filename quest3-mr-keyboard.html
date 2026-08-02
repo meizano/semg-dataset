@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VR Finger Keyboard - Quest 3 MR</title>
+  <title>VR Finger Keyboard - Quest 3 VR</title>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script src="./js/finger-keyboard-quest3-mr.js"></script>
   <script src="./js/gaze-cursor.js"></script>
@@ -19,12 +19,12 @@
 </head>
 <body>
   <div class="overlay">
-    <h1>Quest 3 Mixed Reality</h1>
-    <p>Click "ENTER AR" below for Passthrough & Hand Tracking</p>
+    <h1>Quest 3 VR Finger Keyboard</h1>
+    <p>Click "ENTER VR" in Wolvic / Quest Browser & put controllers down</p>
   </div>
 
-  <a-scene webxr="optionalFeatures: hand-tracking, local-floor, dom-overlay, passthrough; requiredFeatures: hit-test"
-           xr-mode-ui="XRMode: ar"
+  <a-scene webxr="optionalFeatures: hand-tracking, local-floor"
+           xr-mode-ui="XRMode: vr"
            background="color: #0b0b16" renderer="antialias: true; colorManagement: true">
 
     <!-- Lighting -->
@@ -38,13 +38,20 @@
               gaze-cursor>
     </a-entity>
 
-    <!-- Decorative Environment (so it's never a black void) -->
-    <!-- Floor grid -->
-    <a-grid material="color: #223366; opacity: 0.3" position="0 0 0" rotation="-90 0 0" width="20" height="20"></a-grid>
-    <a-plane position="0 -0.01 0" rotation="-90 0 0" width="30" height="30" material="color: #050510; opacity: 0.8"></a-plane>
+    <!-- Immersive VR Sci-Fi Environment -->
+    <!-- Sky gradient / dome -->
+    <a-sky color="#070714"></a-sky>
 
-    <!-- Ambient floating stars / particles -->
+    <!-- Floor grid -->
+    <a-grid material="color: #223366; opacity: 0.4" position="0 0 0" rotation="-90 0 0" width="30" height="30"></a-grid>
+    <a-plane position="0 -0.01 0" rotation="-90 0 0" width="40" height="40" material="color: #04040c; roughness: 0.9"></a-plane>
+
+    <!-- Ambient floating decorative rings / stars -->
     <a-entity id="starfield"></a-entity>
+    
+    <a-entity geometry="primitive: torus; radius: 6; radiusTubular: 0.02; segmentsTubular: 32"
+              material="color: #4488ff; opacity: 0.3; shader: flat"
+              position="0 3 -5" rotation="90 0 0"></a-entity>
 
     <!-- Right hand: minimalist geometric hand + 12-button finger keyboard -->
     <a-entity id="right-hand"
@@ -55,7 +62,7 @@
     <!-- Text display panel -->
     <a-entity id="text-display" position="0 1.6 -1.2">
       <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
-      <a-text value="Quest 3 MR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
+      <a-text value="Quest 3 VR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
       <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
     </a-entity>
 
@@ -77,7 +84,7 @@
               geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #662222; opacity: 0.9; side: double"
               position="0.95 1.7 -1.2">
-      <a-text value="Exit AR" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+      <a-text value="Exit VR" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Backspace button -->
@@ -106,14 +113,14 @@
     // Generate decorative starfield / particles
     var scene = document.querySelector('a-scene');
     var starfield = document.querySelector('#starfield');
-    for (var i = 0; i < 100; i++) {
+    for (var i = 0; i < 120; i++) {
       var star = document.createElement('a-entity');
-      star.setAttribute('geometry', 'primitive: sphere; radius: 0.02');
-      star.setAttribute('material', 'color: #4488ff; shader: flat; opacity: 0.6');
+      star.setAttribute('geometry', 'primitive: sphere; radius: 0.025');
+      star.setAttribute('material', 'color: #4488ff; shader: flat; opacity: 0.7');
       star.setAttribute('position',
-        ((Math.random() - 0.5) * 15) + ' ' +
-        (Math.random() * 4 + 0.5) + ' ' +
-        ((Math.random() - 0.5) * 15 - 2));
+        ((Math.random() - 0.5) * 20) + ' ' +
+        (Math.random() * 6 + 0.5) + ' ' +
+        ((Math.random() - 0.5) * 20 - 2));
       starfield.appendChild(star);
     }
 
