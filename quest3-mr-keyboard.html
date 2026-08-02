@@ -8,7 +8,7 @@
   <script src="./js/finger-keyboard-quest3-mr.js"></script>
   <script src="./js/gaze-cursor.js"></script>
   <style>
-    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: transparent; }
+    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: #0b0b16; }
     .overlay {
       position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
       z-index: 100; pointer-events: none; text-align: center;
@@ -20,15 +20,16 @@
 <body>
   <div class="overlay">
     <h1>Quest 3 Mixed Reality</h1>
-    <p>Enable Hand Tracking & Passthrough in AR mode</p>
+    <p>Click "ENTER AR" below for Passthrough & Hand Tracking</p>
   </div>
 
-  <a-scene webxr="optionalFeatures: hand-tracking, local-floor, dom-overlay; requiredFeatures: hit-test"
-           background="transparent: true" renderer="antialias: true; alpha: true">
+  <a-scene webxr="optionalFeatures: hand-tracking, local-floor, dom-overlay, passthrough; requiredFeatures: hit-test"
+           xr-mode-ui="XRMode: ar"
+           background="color: #0b0b16" renderer="antialias: true; colorManagement: true">
 
     <!-- Lighting -->
-    <a-entity light="type: ambient; intensity: 0.7"></a-entity>
-    <a-entity light="type: directional; intensity: 0.5" position="0 2 1"></a-entity>
+    <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+    <a-entity light="type: directional; intensity: 0.6" position="0 3 2"></a-entity>
 
     <!-- Camera with gaze cursor -->
     <a-entity camera position="0 1.6 0"
@@ -36,6 +37,14 @@
               raycaster="objects: .selectable; far: 10"
               gaze-cursor>
     </a-entity>
+
+    <!-- Decorative Environment (so it's never a black void) -->
+    <!-- Floor grid -->
+    <a-grid material="color: #223366; opacity: 0.3" position="0 0 0" rotation="-90 0 0" width="20" height="20"></a-grid>
+    <a-plane position="0 -0.01 0" rotation="-90 0 0" width="30" height="30" material="color: #050510; opacity: 0.8"></a-plane>
+
+    <!-- Ambient floating stars / particles -->
+    <a-entity id="starfield"></a-entity>
 
     <!-- Right hand: minimalist geometric hand + 12-button finger keyboard -->
     <a-entity id="right-hand"
@@ -45,15 +54,20 @@
 
     <!-- Text display panel -->
     <a-entity id="text-display" position="0 1.6 -1.2">
-      <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.85; side: double"></a-plane>
+      <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
       <a-text value="Quest 3 MR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
       <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
+    </a-entity>
+
+    <!-- Status 3D text (shows hand tracking state) -->
+    <a-entity id="status-3d" position="0 1.15 -1.2">
+      <a-text value="Status: Searching for Right Hand..." align="center" color="#ffaa00" width="2.5" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Home button -->
     <a-entity class="selectable" id="home-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
-              material="color: #333333; opacity: 0.85; side: double"
+              material="color: #333333; opacity: 0.9; side: double"
               position="0.95 1.95 -1.2">
       <a-text value="Home" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
@@ -61,15 +75,15 @@
     <!-- Exit VR button -->
     <a-entity class="selectable" id="exit-vr-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
-              material="color: #662222; opacity: 0.85; side: double"
+              material="color: #662222; opacity: 0.9; side: double"
               position="0.95 1.7 -1.2">
-      <a-text value="Exit VR" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+      <a-text value="Exit AR" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Backspace button -->
     <a-entity class="selectable" id="backspace-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
-              material="color: #333333; opacity: 0.85; side: double"
+              material="color: #333333; opacity: 0.9; side: double"
               position="-0.95 1.95 -1.2">
       <a-text value="Delete" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
@@ -77,18 +91,32 @@
     <!-- Clear button -->
     <a-entity class="selectable" id="clear-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
-              material="color: #333333; opacity: 0.85; side: double"
-              position="0 1.0 -1.2">
+              material="color: #333333; opacity: 0.9; side: double"
+              position="0 0.9 -1.2">
       <a-text value="Clear" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Instructions -->
-    <a-text value="Tap finger segments with your thumb to type in Passthrough" align="center" color="#cccccc" width="3"
-            position="0 0.65 -1.2"></a-text>
+    <a-text value="Raise right hand & tap finger segments with thumb" align="center" color="#cccccc" width="2.8"
+            position="0 0.55 -1.2"></a-text>
 
   </a-scene>
 
   <script>
+    // Generate decorative starfield / particles
+    var scene = document.querySelector('a-scene');
+    var starfield = document.querySelector('#starfield');
+    for (var i = 0; i < 100; i++) {
+      var star = document.createElement('a-entity');
+      star.setAttribute('geometry', 'primitive: sphere; radius: 0.02');
+      star.setAttribute('material', 'color: #4488ff; shader: flat; opacity: 0.6');
+      star.setAttribute('position',
+        ((Math.random() - 0.5) * 15) + ' ' +
+        (Math.random() * 4 + 0.5) + ' ' +
+        ((Math.random() - 0.5) * 15 - 2));
+      starfield.appendChild(star);
+    }
+
     // Home button → landing page
     document.querySelector('#home-btn').addEventListener('click', function () {
       window.location.href = 'index.html';
@@ -135,7 +163,7 @@
       });
       el.addEventListener('mouseleave', function () {
         var defaultColor = id === 'exit-vr-btn' ? '#662222' : '#333333';
-        el.setAttribute('material', 'color: ' + defaultColor + '; opacity: 0.85');
+        el.setAttribute('material', 'color: ' + defaultColor + '; opacity: 0.9');
       });
     });
   </script>

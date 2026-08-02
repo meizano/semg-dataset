@@ -4,6 +4,7 @@
  * - Minimalist geometric virtual hand visualization (joint spheres + bone cylinders)
  * - 12 buttons (A-L) overlaid on dorsal side of right-hand finger segments
  * - Thumb-tip proximity detection with scale-pulse and color-flash animation feedback
+ * - Live status updates for hand tracking state
  */
 AFRAME.registerComponent('finger-keyboard-quest3-mr', {
   schema: {
@@ -58,7 +59,6 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
       ['little-finger-phalanx-proximal', 'little-finger-phalanx-intermediate'],
       ['little-finger-phalanx-intermediate', 'little-finger-phalanx-distal'],
       ['little-finger-phalanx-distal', 'little-finger-tip'],
-      // Connect finger bases to wrist or metacarpals
       ['wrist', 'middle-finger-phalanx-proximal'],
       ['wrist', 'ring-finger-phalanx-proximal'],
       ['wrist', 'little-finger-phalanx-proximal']
@@ -71,6 +71,8 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
     this.jointCache = {};
     this.typedText = '';
     this.textDisplay = document.querySelector('#typed-text');
+    this.status3d = document.querySelector('#status-3d a-text');
+    this.lastHandConnected = false;
 
     var self = this;
 
@@ -78,7 +80,7 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
     this.jointNames.forEach(function (jName) {
       var jEnt = document.createElement('a-entity');
       jEnt.setAttribute('geometry', 'primitive: sphere; radius: 0.005');
-      jEnt.setAttribute('material', 'color: #00d2ff; opacity: 0.7; transparent: true; shader: flat');
+      jEnt.setAttribute('material', 'color: #00d2ff; opacity: 0.8; transparent: true; shader: flat');
       jEnt.setAttribute('visible', false);
       self.el.sceneEl.appendChild(jEnt);
       self.jointEntities[jName] = jEnt;
@@ -88,7 +90,7 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
     this.boneConnections.forEach(function (bone, idx) {
       var bEnt = document.createElement('a-entity');
       bEnt.setAttribute('geometry', 'primitive: cylinder; radius: 0.0025; height: 0.1');
-      bEnt.setAttribute('material', 'color: #00d2ff; opacity: 0.4; transparent: true; shader: flat');
+      bEnt.setAttribute('material', 'color: #00d2ff; opacity: 0.5; transparent: true; shader: flat');
       bEnt.setAttribute('visible', false);
       self.el.sceneEl.appendChild(bEnt);
       self.boneEntities[idx] = { el: bEnt, from: bone[0], to: bone[1] };
@@ -163,21 +165,43 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
 
   tick: function (time, delta) {
     var renderer = this.el.sceneEl.renderer;
-    if (!renderer || !renderer.xr) return;
+    if (!renderer || !renderer.xr) {
+      if (this.status3d) this.status3d.setAttribute('value', 'Status: WebXR not active (View in AR)');
+      return;
+    }
     var session = renderer.xr.getSession();
-    if (!session) return;
+    if (!session) {
+      if (this.status3d) this.status3d.setAttribute('value', 'Status: Click "ENTER AR" in headset');
+      return;
+    }
 
     var hand = null;
     var inputs = session.inputSources;
     for (var i = 0; i < inputs.length; i++) {
       if (inputs[i].handedness === 'right' && inputs[i].hand) { hand = inputs[i].hand; break; }
     }
+
+    var self = this;
     if (!hand || hand.size === 0) {
-      // Hide all elements if hand not tracked
-      Object.keys(this.jointEntities).forEach(function(k) { self.jointEntities[k].setAttribute('visible', false); });
-      Object.keys(this.boneEntities).forEach(function(k) { self.boneEntities[k].el.setAttribute('visible', false); });
-      this.buttonEntities.forEach(function(e) { e.setAttribute('visible', false); });
+      if (this.lastHandConnected) {
+        this.lastHandConnected = false;
+        if (this.status3d) {
+          this.status3d.setAttribute('value', 'Status: Searching for Right Hand...');
+          this.status3d.setAttribute('color', '#ffaa00');
+        }
+        Object.keys(this.jointEntities).forEach(function(k) { self.jointEntities[k].setAttribute('visible', false); });
+        Object.keys(this.boneEntities).forEach(function(k) { self.boneEntities[k].el.setAttribute('visible', false); });
+        this.buttonEntities.forEach(function(e) { e.setAttribute('visible', false); });
+      }
       return;
+    }
+
+    if (!this.lastHandConnected) {
+      this.lastHandConnected = true;
+      if (this.status3d) {
+        this.status3d.setAttribute('value', 'Status: Right Hand Connected!');
+        this.status3d.setAttribute('color', '#00ff00');
+      }
     }
 
     var frame = this.el.sceneEl.frame;
@@ -191,7 +215,6 @@ AFRAME.registerComponent('finger-keyboard-quest3-mr', {
       if (p) jp[this.jointNames[j]] = p;
     }
 
-    var self = this;
     // Update joint spheres visibility and position
     Object.keys(this.jointEntities).forEach(function (jName) {
       var ent = self.jointEntities[jName];
