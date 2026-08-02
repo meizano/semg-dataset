@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VR Finger Keyboard - Quest 3 VR</title>
+  <title>VR Finger Keyboard - WebXR Hand Tracking</title>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-  <script src="./js/finger-keyboard-quest3-mr.js"></script>
+  <script src="./js/finger-keyboard-webxr.js"></script>
   <script src="./js/gaze-cursor.js"></script>
   <style>
     body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: #0b0b16; }
@@ -19,8 +19,8 @@
 </head>
 <body>
   <div class="overlay">
-    <h1>Quest 3 VR Finger Keyboard</h1>
-    <p>Click "ENTER VR" in Wolvic / Quest Browser & put controllers down</p>
+    <h1>WebXR Hand Tracking Finger Keyboard</h1>
+    <p>Click "ENTER VR" in Wolvic & put controllers down</p>
   </div>
 
   <a-scene webxr="optionalFeatures: hand-tracking, local-floor"
@@ -39,7 +39,6 @@
     </a-entity>
 
     <!-- Immersive VR Sci-Fi Environment -->
-    <!-- Sky gradient / dome -->
     <a-sky color="#070714"></a-sky>
 
     <!-- Floor grid -->
@@ -53,22 +52,21 @@
               material="color: #4488ff; opacity: 0.3; shader: flat"
               position="0 3 -5" rotation="90 0 0"></a-entity>
 
-    <!-- Right hand: minimalist geometric hand + 12-button finger keyboard -->
+    <!-- Right hand: WebXR Hand Tracking + 12-button finger keyboard -->
     <a-entity id="right-hand"
-              hand-tracking-controls="hand: right"
-              finger-keyboard-quest3-mr>
+              finger-keyboard-webxr>
     </a-entity>
 
     <!-- Text display panel -->
     <a-entity id="text-display" position="0 1.6 -1.2">
       <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
-      <a-text value="Quest 3 VR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
+      <a-text value="WebXR Hand Tracking Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
       <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
     </a-entity>
 
     <!-- Status 3D text (shows hand tracking state) -->
     <a-entity id="status-3d" position="0 1.15 -1.2">
-      <a-text value="Status: Searching for Right Hand..." align="center" color="#ffaa00" width="2.5" position="0 0 0.01"></a-text>
+      <a-text value="Status: Put controllers down & show hand" align="center" color="#ffaa00" width="2.5" position="0 0 0.01"></a-text>
     </a-entity>
 
     <!-- Home button -->
@@ -111,7 +109,6 @@
 
   <script>
     // Generate decorative starfield / particles
-    var scene = document.querySelector('a-scene');
     var starfield = document.querySelector('#starfield');
     for (var i = 0; i < 120; i++) {
       var star = document.createElement('a-entity');
@@ -149,7 +146,7 @@
       if (current.length > 0) {
         var newText = current.slice(0, -1);
         textEl.setAttribute('value', newText);
-        var fk = document.querySelector('#right-hand').components['finger-keyboard-quest3-mr'];
+        var fk = document.querySelector('#right-hand').components['finger-keyboard-webxr'];
         if (fk) fk.typedText = newText;
       }
     });
@@ -158,7 +155,7 @@
     document.querySelector('#clear-btn').addEventListener('click', function () {
       var textEl = document.querySelector('#typed-text');
       textEl.setAttribute('value', '');
-      var fk = document.querySelector('#right-hand').components['finger-keyboard-quest3-mr'];
+      var fk = document.querySelector('#right-hand').components['finger-keyboard-webxr'];
       if (fk) fk.typedText = '';
     });
 
