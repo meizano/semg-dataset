@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR Finger Keyboard - WebXR Hand Tracking</title>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <script src="./js/finger-keyboard-webxr.js"></script>
+  <script src="./js/gaze-cursor.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: #0b0b16; }
+    .overlay {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 100; pointer-events: none; text-align: center;
+    }
+    .overlay h1 { color: #4488ff; font-size: 18px; margin: 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
+    .overlay p { color: #aaa; font-size: 12px; margin: 4px 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
+  </style>
+</head>
+<body>
+  <div class="overlay">
+    <h1>WebXR Hand Tracking Finger Keyboard</h1>
+    <p>Click "ENTER VR" in Wolvic & put controllers down</p>
+  </div>
+
+  <a-scene webxr="optionalFeatures: hand-tracking, local-floor"
+           xr-mode-ui="XRMode: vr"
+           background="color: #0b0b16" renderer="antialias: true; colorManagement: true">
+
+    <!-- Lighting -->
+    <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+    <a-entity light="type: directional; intensity: 0.6" position="0 3 2"></a-entity>
+
+    <!-- Camera with gaze cursor -->
+    <a-entity camera position="0 1.6 0"
+              cursor="fuse: true; fuseTimeout: 2000"
+              raycaster="objects: .selectable; far: 10"
+              gaze-cursor>
+    </a-entity>
+
+    <!-- Immersive VR Sci-Fi Environment -->
+    <a-sky color="#070714"></a-sky>
+
+    <!-- Floor grid -->
+    <a-grid material="color: #223366; opacity: 0.4" position="0 0 0" rotation="-90 0 0" width="30" height="30"></a-grid>
+    <a-plane position="0 -0.01 0" rotation="-90 0 0" width="40" height="40" material="color: #04040c; roughness: 0.9"></a-plane>
+
+    <!-- Ambient floating decorative rings / stars -->
+    <a-entity id="starfield"></a-entity>
+    
+    <a-entity geometry="primitive: torus; radius: 6; radiusTubular: 0.02; segmentsTubular: 32"
+              material="color: #4488ff; opacity: 0.3; shader: flat"
+              position="0 3 -5" rotation="90 0 0"></a-entity>
+
+    <!-- Right hand: WebXR Hand Tracking + 12-button finger keyboard -->
+    <a-entity id="right-hand"
+              finger-keyboard-webxr>
+    </a-entity>
+
+    <!-- Text display panel -->
+    <a-entity id="text-display" position="0 1.6 -1.2">
+      <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
+      <a-text value="WebXR Hand Tracking Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
+      <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
+    </a-entity>
+
+    <!-- Status 3D text (shows hand tracking state) -->
+    <a-entity id="status-3d" position="0 1.15 -1.2">
+      <a-text value="Status: Put controllers down & show hand" align="center" color="#ffaa00" width="2.5" position="0 0 0.01"></a-text>
+    </a-entity>
+
+    <!-- Home button -->
+    <a-entity class="selectable" id="home-btn"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
+              material="color: #333333; opacity: 0.9; side: double"
+              position="0.95 1.95 -1.2">
+      <a-text value="Home" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+    </a-entity>
+
+    <!-- Exit VR button -->
+    <a-entity class="selectable" id="exit-vr-btn"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
+              material="color: #662222; opacity: 0.9; side: double"
+              position="0.95 1.7 -1.2">
+      <a-text value="Exit VR" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+    </a-entity>
+
+    <!-- Backspace button -->
+    <a-entity class="selectable" id="backspace-btn"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
+              material="color: #333333; opacity: 0.9; side: double"
+              position="-0.95 1.95 -1.2">
+      <a-text value="Delete" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+    </a-entity>
+
+    <!-- Clear button -->
+    <a-entity class="selectable" id="clear-btn"
+              geometry="primitive: plane; width: 0.4; height: 0.2"
+              material="color: #333333; opacity: 0.9; side: double"
+              position="0 0.9 -1.2">
+      <a-text value="Clear" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+    </a-entity>
+
+    <!-- Instructions -->
+    <a-text value="Raise right hand & tap finger segments with thumb" align="center" color="#cccccc" width="2.8"
+            position="0 0.55 -1.2"></a-text>
+
+  </a-scene>
+
+  <script>
+    // Generate decorative starfield / particles
+    var starfield = document.querySelector('#starfield');
+    for (var i = 0; i < 120; i++) {
+      var star = document.createElement('a-entity');
+      star.setAttribute('geometry', 'primitive: sphere; radius: 0.025');
+      star.setAttribute('material', 'color: #4488ff; shader: flat; opacity: 0.7');
+      star.setAttribute('position',
+        ((Math.random() - 0.5) * 20) + ' ' +
+        (Math.random() * 6 + 0.5) + ' ' +
+        ((Math.random() - 0.5) * 20 - 2));
+      starfield.appendChild(star);
+    }
+
+    // Home button → landing page
+    document.querySelector('#home-btn').addEventListener('click', function () {
+      window.location.href = 'index.html';
+    });
+
+    // Exit VR button → exit XR session and return to browser view
+    document.querySelector('#exit-vr-btn').addEventListener('click', function () {
+      var scene = document.querySelector('a-scene');
+      if (scene && scene.renderer && scene.renderer.xr) {
+        var session = scene.renderer.xr.getSession();
+        if (session) {
+          session.end();
+          return;
+        }
+      }
+      window.location.href = 'index.html';
+    });
+
+    // Backspace button → delete last character
+    document.querySelector('#backspace-btn').addEventListener('click', function () {
+      var textEl = document.querySelector('#typed-text');
+      var current = textEl.getAttribute('value') || '';
+      if (current.length > 0) {
+        var newText = current.slice(0, -1);
+        textEl.setAttribute('value', newText);
+        var fk = document.querySelector('#right-hand').components['finger-keyboard-webxr'];
+        if (fk) fk.typedText = newText;
+      }
+    });
+
+    // Clear button → clear all text
+    document.querySelector('#clear-btn').addEventListener('click', function () {
+      var textEl = document.querySelector('#typed-text');
+      textEl.setAttribute('value', '');
+      var fk = document.querySelector('#right-hand').components['finger-keyboard-webxr'];
+      if (fk) fk.typedText = '';
+    });
+
+    // Visual feedback for gaze buttons
+    ['home-btn', 'exit-vr-btn', 'backspace-btn', 'clear-btn'].forEach(function (id) {
+      var el = document.querySelector('#' + id);
+      el.addEventListener('mouseenter', function () {
+        el.setAttribute('material', 'color: #2a2a6e; opacity: 1.0');
+      });
+      el.addEventListener('mouseleave', function () {
+        var defaultColor = id === 'exit-vr-btn' ? '#662222' : '#333333';
+        el.setAttribute('material', 'color: ' + defaultColor + '; opacity: 0.9');
+      });
+    });
+  </script>
+</body>
+</html>

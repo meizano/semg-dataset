@@ -8,6 +8,11 @@ Runs in the browser on:
 - **Meta Quest** (2 / 3 / Pro) in Meta Quest Browser, using WebXR hand tracking
 - **Android phones** in Chrome, using the rear camera and MediaPipe Hands. Use it full screen, or switch to **Cardboard mode** (side-by-side stereo) for a phone VR viewer.
 
+Pages:
+- `quest-version.html`: Quest, multi-tap typing (this README)
+- `quest3-mr-keyboard.html`: Quest 3 mixed reality (passthrough), A–L keys, scale-pulse feedback, Exit VR button
+- `cardboard-version.html`: Android phone, multi-tap typing, full screen or Cardboard
+
 ## Key Layout (multi-tap)
 
 Rows are fingers. Columns are segments, from the fingertip to the base.
@@ -68,7 +73,7 @@ Then open http://localhost:8080 on the device.
 
 ## Technology Stack
 
-- **A-Frame 1.5.0** — WebXR framework for VR scene management
+- **A-Frame 1.8.0** — WebXR framework for VR scene management
 - **WebXR Hand Tracking API** — Native 3D hand joint tracking (Quest version)
 - **MediaPipe Hands** — Camera-based 2D hand landmark tracking (Cardboard version)
 - **Three.js** — 3D rendering (included with A-Frame)

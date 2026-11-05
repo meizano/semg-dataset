@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VR Finger Keyboard</title>
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script src="./js/gaze-cursor.js"></script>
   <link rel="stylesheet" href="./css/toolbar.css">
   <style>
@@ -24,7 +24,8 @@
   </div>
 
   <div class="toolbar">
-    <a href="quest-version.html"><button>Meta Quest</button></a>
+    <a href="quest-version.html"><button>Quest (multi-tap)</button></a>
+    <a href="quest3-mr-keyboard.html"><button>Quest 3 MR</button></a>
     <a href="cardboard-version.html"><button>Android phone</button></a>
   </div>
 
@@ -58,10 +59,10 @@
               geometry="primitive: plane; width: 1.8; height: 1.3"
               material="color: #1a1a3e; opacity: 0.9; side: double"
               position="-1.3 1.6 -4">
-      <a-text value="Meta Quest" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
-      <a-text value="(Quest 2 / 3 / Pro)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
+      <a-text value="Quest 3 VR" align="center" color="white" width="3" position="0 0.35 0.01"></a-text>
+      <a-text value="(Optimized for Wolvic)" align="center" color="#888888" width="2.5" position="0 0.15 0.01"></a-text>
       <a-text value="WebXR Hand Tracking" align="center" color="#4488ff" width="2.5" position="0 -0.1 0.01"></a-text>
-      <a-text value="Native 3D joint tracking" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
+      <a-text value="Sci-Fi environment + animations" align="center" color="#666666" width="2.5" position="0 -0.3 0.01"></a-text>
     </a-entity>
 
     <!-- Cardboard panel -->
@@ -88,7 +89,7 @@
   <script>
     // Navigation on click (works with gaze fuse, mouse click, and controller trigger)
     document.querySelector('#quest-panel').addEventListener('click', function () {
-      window.location.href = 'quest-version.html';
+      window.location.href = 'quest3-mr-keyboard.html';
     });
     document.querySelector('#cardboard-panel').addEventListener('click', function () {
       window.location.href = 'cardboard-version.html';
