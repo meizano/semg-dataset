@@ -1,6 +1,6 @@
 # VR Finger Keyboard (12 Button)
 
-Type with one hand: 12 keys sit on the segments (phalanges) of the right hand's index, middle, ring and little fingers. Tap a segment with your thumb. Each segment types one character, and the word count is shown under the text.
+Type with both hands: 12 keys sit on the segments (phalanges) of each hand's index, middle, ring and little fingers. Tap a segment with the thumb of the same hand. Each segment types one character, and the word count is shown under the text.
 
 **Live:** https://meizano.github.io/vr_finger_keyboard_12_button/
 
@@ -9,20 +9,22 @@ Runs in the browser on:
 - **Android phones** in Chrome, using the rear camera and MediaPipe Hands. Use it full screen, or switch to **Cardboard mode** (side-by-side stereo) for a phone VR viewer.
 
 Pages:
-- `quest-version.html`: Quest, SPACE + A–K with word count (this README)
+- `quest-version.html`: Quest, both hands, SPACE + 22 letters, word count (this README)
 - `quest3-mr-keyboard.html`: Quest 3 mixed reality (passthrough), A–L keys, scale-pulse feedback, Exit VR button
-- `cardboard-version.html`: Android phone, SPACE + A–K with word count, full screen or Cardboard
+- `cardboard-version.html`: Android phone, both hands, SPACE + 22 letters, word count, full screen or Cardboard
 
 ## Key Layout
 
-Rows are fingers. Columns are segments, from the fingertip to the base.
+Rows are fingers. Columns are segments, from the fingertip to the base. The index fingertip on both hands is **SPACE**.
 
-| Finger | Tip (distal) | Middle (intermediate) | Base (proximal) |
-|--------|--------------|-----------------------|-----------------|
-| Index  | **SPACE** | A | B |
-| Middle | C | D | E |
-| Ring   | F | G | H |
-| Little | I | J | K |
+| Finger | Right tip | Right middle | Right base | Left tip | Left middle | Left base |
+|--------|-----------|--------------|------------|----------|-------------|-----------|
+| Index  | **SPACE** | A | B | **SPACE** | L | M |
+| Middle | C | D | E | N | O | P |
+| Ring   | F | G | H | R | S | T |
+| Little | I | J | K | U | W | Y |
+
+Q, V, X and Z have no key: they are the least-used letters in English.
 
 - Each tap types its character immediately.
 - The panel shows the number of words (separated by SPACE) and characters.
@@ -36,7 +38,7 @@ Camera access and WebXR only work over **HTTPS** (or on `localhost`), so a phone
 ### On a device (recommended)
 Open the GitHub Pages URL above on the Quest or Android phone.
 - **Quest**: pick *Meta Quest*, tap *Enter VR*, and put the controllers down so hand tracking takes over. Hand tracking must be on in *Settings → Movement tracking*.
-- **Android**: pick *Android phone* and allow the camera. Hold your right hand in front of the rear camera, palm facing the phone. Tap **Cardboard mode** to go fullscreen in landscape with a side-by-side view. *Exit Cardboard* or the back gesture leaves it.
+- **Android**: pick *Android phone* and allow the camera. Hold one or both hands in front of the rear camera, palms facing the phone. Tap **Cardboard mode** to go fullscreen in landscape with a side-by-side view. *Exit Cardboard* or the back gesture leaves it.
 
 ### Locally on a PC
 ```bash
@@ -49,7 +51,7 @@ adb reverse tcp:8080 tcp:8080
 Then open http://localhost:8080 on the device.
 
 ### Desktop debugging
-- Space, `A`–`K` and Backspace on the PC keyboard work like the finger keys on both pages.
+- Space, the letters above and Backspace on the PC keyboard work like the finger keys on both pages.
 - Add `?debug` to the URL, e.g. `quest-version.html?debug`, to show the keys in a fixed grid when no hand is tracked.
 - Unit tests for the text engine: `node tests/text-engine.test.js`
 
@@ -125,8 +127,8 @@ Then open http://localhost:8080 on the device.
 - Ensure no other app is using the camera
 
 ### Buttons not appearing
-- **Quest**: Make sure your right hand is visible to the headset's cameras
-- **Cardboard**: Make sure your right hand is in front of the phone's rear camera
+- **Quest**: Make sure your hands are visible to the headset's cameras
+- **Cardboard**: Make sure your hands are in front of the phone's rear camera
 - Check browser console for errors
 
 ### Video feed not showing (Cardboard)

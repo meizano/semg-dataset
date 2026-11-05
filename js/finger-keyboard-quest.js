@@ -1,12 +1,14 @@
 /**
  * finger-keyboard-quest
  * A-Frame component for the finger keyboard using WebXR hand tracking (Meta Quest).
- * Places 12 keys on the right hand's finger segments (excluding thumb)
- * and types when the thumb tip touches a segment.
+ * Places 12 keys on one hand's finger segments (excluding thumb) and types
+ * when that hand's thumb tip touches a segment. Use one entity per hand:
+ *   <a-entity hand-tracking-controls="hand: left" finger-keyboard-quest="hand: left">
  * Requires text-engine.js and keyboard-ui.js.
  */
 AFRAME.registerComponent('finger-keyboard-quest', {
   schema: {
+    hand: { default: 'right', oneOf: ['right', 'left'] },
     pressThreshold: { default: 0.016 },   // m, thumb tip -> key centre to press
     releaseThreshold: { default: 0.026 }, // m, thumb must move this far away to re-arm
     hoverThreshold: { default: 0.035 },
@@ -43,11 +45,13 @@ AFRAME.registerComponent('finger-keyboard-quest', {
 
     this.session = FK.getSession();
     this.detector = new FK.PressDetector();
-    this.buttons = FK.createButtons(this.el.sceneEl, { radius: this.data.buttonRadius, labelWidth: 0.4 });
+    this.buttons = FK.createButtons(this.el.sceneEl, { hand: this.data.hand, radius: this.data.buttonRadius, labelWidth: 0.4 });
+    this.keyOffset = FK.keyIndex(this.data.hand, 0);
 
     var self = this;
     this.session.onChange(function (key) {
-      self.buttons[key].flash();
+      var i = key - self.keyOffset;
+      if (i >= 0 && i < 12) self.buttons[i].flash();
     });
   },
 
@@ -68,14 +72,14 @@ AFRAME.registerComponent('finger-keyboard-quest', {
     this.jointValid[name] = true;
   },
 
-  findRightHand: function () {
+  findHand: function () {
     var renderer = this.el.sceneEl.renderer;
     if (!renderer || !renderer.xr || !renderer.xr.isPresenting) return null;
     var session = renderer.xr.getSession();
     if (!session) return null;
     for (var i = 0; i < session.inputSources.length; i++) {
       var src = session.inputSources[i];
-      if (src.handedness === 'right' && src.hand) return src.hand;
+      if (src.handedness === this.data.hand && src.hand) return src.hand;
     }
     return null;
   },
@@ -84,7 +88,7 @@ AFRAME.registerComponent('finger-keyboard-quest', {
     var sceneEl = this.el.sceneEl;
     sceneEl.camera.getWorldPosition(this.camPos);
 
-    var hand = this.findRightHand();
+    var hand = this.findHand();
     var frame = sceneEl.frame;
     if (!hand || !frame) {
       this.joints = {};
@@ -102,11 +106,13 @@ AFRAME.registerComponent('finger-keyboard-quest', {
       return;
     }
 
-    // For a right hand, (indexMeta - wrist) x (littleMeta - wrist) points out of the palm.
+    // For a right hand, (indexMeta - wrist) x (littleMeta - wrist) points out of the palm;
+    // a left hand is mirrored, so the same product points out of the back: flip it.
     var J = this.joints;
     this.v1.subVectors(J['index-finger-metacarpal'], J['wrist']);
     this.v2.subVectors(J['little-finger-metacarpal'], J['wrist']);
     this.palmNormal.crossVectors(this.v1, this.v2).normalize();
+    if (this.data.hand === 'left') this.palmNormal.negate();
 
     var thumb = J['thumb-tip'];
     for (var i = 0; i < 12; i++) {
@@ -127,7 +133,7 @@ AFRAME.registerComponent('finger-keyboard-quest', {
       hover: this.data.hoverThreshold,
     });
     for (var k = 0; k < 12; k++) this.buttons[k].setHover(k === res.hover);
-    if (res.pressed !== -1) this.session.press(res.pressed);
+    if (res.pressed !== -1) this.session.press(this.keyOffset + res.pressed);
   },
 
   hideAll: function () {
@@ -135,12 +141,13 @@ AFRAME.registerComponent('finger-keyboard-quest', {
     for (var i = 0; i < 12; i++) { this.buttons[i].setVisible(false); this.buttons[i].setHover(false); }
   },
 
-  /** ?debug without hand tracking: keys in a 4x3 grid in front of the viewer. */
+  /** ?debug without hand tracking: keys in a 4x3 grid in front of the viewer (left hand on the left). */
   showDebugGrid: function () {
     for (var i = 0; i < 12; i++) {
       var row = Math.floor(i / 3), col = i % 3;
       var o = this.buttons[i].el.object3D;
-      o.position.set((col - 1) * 0.045, 1.42 - row * 0.04, -0.45);
+      var side = this.data.hand === 'left' ? -0.09 : 0.09;
+      o.position.set(side + (col - 1) * 0.04, 1.42 - row * 0.04, -0.45);
       o.lookAt(this.camPos);
       this.buttons[i].setVisible(true);
     }

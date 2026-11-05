@@ -3,7 +3,7 @@
  * Shared pieces for both finger-keyboard trackers (Quest and Android):
  *  - FK.getSession(): one TextEngine wired to the text panel, the
  *    Delete/Clear/Home buttons (3D gaze buttons and HTML toolbar) and the
- *    desktop keyboard (Space, A-K, Backspace).
+ *    desktop keyboard (Space, letters, Backspace).
  *  - FK.createButtons(): 12 labelled spheres with idle/hover/press states.
  *  - FK.PressDetector: edge-triggered press with hysteresis, so a thumb that
  *    stays on a segment types once instead of repeating.
@@ -52,9 +52,13 @@
     if (this.textEl.getAttribute('value') !== s) this.textEl.setAttribute('value', s);
   };
 
-  /** opts: { radius, labelWidth } -> array of 12 ButtonView, in KEYMAP order. */
+  /** Engine key index for button i (0..11) of a hand ('right' | 'left'). */
+  FK.keyIndex = function (hand, i) { return TextEngine.HAND_OFFSET[hand] + i; };
+
+  /** opts: { hand, radius, labelWidth } -> 12 ButtonView for that hand (tip..base, index..little). */
   FK.createButtons = function (parentEl, opts) {
-    return TextEngine.KEYMAP.map(function (key) {
+    var off = TextEngine.HAND_OFFSET[opts.hand || 'right'];
+    return TextEngine.KEYMAP.slice(off, off + 12).map(function (key) {
       var base = key.action ? COLORS.action : COLORS.idle;
       var ent = document.createElement('a-entity');
       ent.setAttribute('geometry', { primitive: 'sphere', radius: opts.radius, segmentsWidth: 16, segmentsHeight: 12 });
@@ -163,12 +167,12 @@
       if (fn) btn.addEventListener('click', fn);
     });
 
-    // Desktop keyboard: Space and A-K type the same as the finger keys.
+    // Desktop keyboard: Space and the letters on either hand type like the finger keys.
     window.addEventListener('keydown', function (e) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Backspace') { e.preventDefault(); s.backspace(); return; }
       var key = -1;
-      for (var i = 0; i < TextEngine.KEYMAP.length; i++) {
+      for (var i = 0; i < TextEngine.KEYMAP.length && key === -1; i++) {
         if (TextEngine.KEYMAP[i].char === e.key.toUpperCase()) key = i;
       }
       if (key === -1) return;

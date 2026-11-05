@@ -4,7 +4,7 @@
  * Put this component on a "HUD" entity that is a child of the camera. It
  * expects these children of the same entity: #video-plane, #status-text,
  * #text-display. The camera feed is head-locked (like passthrough) and the
- * 12 keys are drawn on top of the tracked finger segments.
+ * 12 keys per hand (right and left) are drawn on the tracked finger segments.
  * Works full-screen or with the cardboard-stereo scene component.
  * Requires text-engine.js, keyboard-ui.js and MediaPipe Hands.
  */
@@ -18,6 +18,9 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
     releaseRatio: { default: 0.26 },
     hoverRatio: { default: 0.34 },
     smoothing: { default: 0.3 },
+    // MediaPipe labels handedness as if the image were mirrored (selfie). Camera
+    // frames are not mirrored, so its 'Left' is really your right hand.
+    swapHandedness: { default: true },
     distance: { default: 2 },       // m, HUD plane distance from the camera
     buttonRadius: { default: 0.06 }, // m, at a 2.5 m tall video plane
   },
@@ -32,12 +35,9 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
       [19, 20], [18, 19], [17, 18], // little
     ];
 
-    this.landmarks = null;
-    this.cache = null;
     this.mirror = false;
     this.layoutKey = '';
     this.plane = { w: 3.33, h: 2.5, y: 0 };
-    this.dists = new Array(12);
 
     this.videoPlane = this.el.querySelector('#video-plane');
     this.statusText = this.el.querySelector('#status-text');
@@ -45,12 +45,24 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
     this.videoEl = document.querySelector('#camera-video');
 
     this.session = FK.getSession();
-    this.detector = new FK.PressDetector();
-    this.buttons = FK.createButtons(this.el, { radius: this.data.buttonRadius, labelWidth: 1.6 });
+    // One set of 12 keys, press detector and landmark state per hand.
+    this.handState = {};
+    ['right', 'left'].forEach(function (hand) {
+      this.handState[hand] = {
+        hand: hand,
+        offset: FK.keyIndex(hand, 0),
+        buttons: FK.createButtons(this.el, { hand: hand, radius: this.data.buttonRadius, labelWidth: 1.6 }),
+        detector: new FK.PressDetector(),
+        dists: new Array(12),
+        landmarks: null,
+        cache: null,
+      };
+    }, this);
+    this.allButtons = this.handState.right.buttons.concat(this.handState.left.buttons);
 
     var self = this;
     this.session.onChange(function (key) {
-      self.buttons[key].flash();
+      if (self.allButtons[key]) self.allButtons[key].flash();
     });
 
     this.setupCamera();
@@ -106,16 +118,22 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
         return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@' + FK_MEDIAPIPE_HANDS_VERSION + '/' + file;
       },
     });
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
     hands.onResults(function (results) {
-      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-        self.landmarks = results.multiHandLandmarks[0];
-        self.setStatus('');
-      } else {
-        self.landmarks = null;
-        self.cache = null;
-        self.setStatus('Show your right hand to the camera');
+      var found = { right: null, left: null };
+      var lms = results.multiHandLandmarks || [];
+      var labels = results.multiHandedness || [];
+      for (var i = 0; i < lms.length; i++) {
+        var label = (labels[i] && labels[i].label || 'Right').toLowerCase();
+        if (self.data.swapHandedness) label = label === 'left' ? 'right' : 'left';
+        if (!found[label]) found[label] = lms[i];
       }
+      ['right', 'left'].forEach(function (h) {
+        var st = self.handState[h];
+        if (!found[h]) st.cache = null;
+        st.landmarks = found[h];
+      });
+      self.setStatus(lms.length ? '' : 'Show your hands to the camera');
     });
     this.hands = hands;
 
@@ -175,7 +193,7 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
       this.textDisplay.object3D.position.set(0, visH / 2 - visH * 0.02 - 0.3 * s, -D + 0.02);
     }
     var bs = ph / 2.5;
-    this.buttons.forEach(function (b) { b.el.object3D.scale.set(bs, bs, bs); });
+    this.allButtons.forEach(function (b) { b.el.object3D.scale.set(bs, bs, bs); });
   },
 
   /** Normalised landmark (0..1) -> HUD-local position on the video plane. */
@@ -184,39 +202,45 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
     obj.position.set((x - 0.5) * this.plane.w, this.plane.y + (0.5 - y) * this.plane.h, -this.data.distance + 0.05);
   },
 
-  smoothLandmarks: function () {
-    var lm = this.landmarks;
-    if (!this.cache) {
-      this.cache = lm.map(function (p) { return { x: p.x, y: p.y }; });
+  smoothLandmarks: function (st) {
+    var lm = st.landmarks;
+    if (!st.cache) {
+      st.cache = lm.map(function (p) { return { x: p.x, y: p.y }; });
     } else {
       var s = this.data.smoothing;
       for (var i = 0; i < lm.length; i++) {
-        this.cache[i].x = this.cache[i].x * s + lm[i].x * (1 - s);
-        this.cache[i].y = this.cache[i].y * s + lm[i].y * (1 - s);
+        st.cache[i].x = st.cache[i].x * s + lm[i].x * (1 - s);
+        st.cache[i].y = st.cache[i].y * s + lm[i].y * (1 - s);
       }
     }
-    return this.cache;
+    return st.cache;
   },
 
   tick: function () {
     this.fitLayout();
+    this.tickHand(this.handState.right);
+    this.tickHand(this.handState.left);
+  },
 
-    if (!this.landmarks) {
-      this.detector.reset();
+  tickHand: function (st) {
+    var buttons = st.buttons;
+    if (!st.landmarks) {
+      st.detector.reset();
       for (var h = 0; h < 12; h++) {
-        this.buttons[h].setHover(false);
+        buttons[h].setHover(false);
         if (FK.debug) {
-          // ?debug without a hand: show the keys as a 4x3 grid on the video plane.
-          this.placeOnPlane(this.buttons[h].el.object3D, 0.35 + (h % 3) * 0.15, 0.2 + Math.floor(h / 3) * 0.2);
-          this.buttons[h].setVisible(true);
+          // ?debug without a hand: each hand's keys as a 4x3 grid (left hand on the left).
+          var x0 = st.hand === 'left' ? 0.1 : 0.6;
+          this.placeOnPlane(buttons[h].el.object3D, x0 + (h % 3) * 0.13, 0.2 + Math.floor(h / 3) * 0.2);
+          buttons[h].setVisible(true);
         } else {
-          this.buttons[h].setVisible(false);
+          buttons[h].setVisible(false);
         }
       }
       return;
     }
 
-    var lm = this.smoothLandmarks();
+    var lm = this.smoothLandmarks(st);
     var ax = this.vAspect || 4 / 3; // aspect-correct x so distances are isotropic
     var thumb = lm[4];
     var hx = (lm[0].x - lm[9].x) * ax, hy = lm[0].y - lm[9].y;
@@ -225,19 +249,19 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
     for (var i = 0; i < 12; i++) {
       var a = lm[this.keyLandmarks[i][0]], b = lm[this.keyLandmarks[i][1]];
       var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      this.placeOnPlane(this.buttons[i].el.object3D, mx, my);
-      this.buttons[i].setVisible(true);
+      this.placeOnPlane(buttons[i].el.object3D, mx, my);
+      buttons[i].setVisible(true);
       var dx = (mx - thumb.x) * ax, dy = my - thumb.y;
-      this.dists[i] = Math.sqrt(dx * dx + dy * dy);
+      st.dists[i] = Math.sqrt(dx * dx + dy * dy);
     }
 
-    var res = this.detector.update(this.dists, {
+    var res = st.detector.update(st.dists, {
       press: this.data.pressRatio * handSize,
       release: this.data.releaseRatio * handSize,
       hover: this.data.hoverRatio * handSize,
     });
-    for (var k = 0; k < 12; k++) this.buttons[k].setHover(k === res.hover);
-    if (res.pressed !== -1) this.session.press(res.pressed);
+    for (var k = 0; k < 12; k++) buttons[k].setHover(k === res.hover);
+    if (res.pressed !== -1) this.session.press(st.offset + res.pressed);
   },
 
   remove: function () {

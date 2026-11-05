@@ -9,8 +9,15 @@ function typed(keys) {
 }
 
 var tests = {
+  'left hand: space, then L-Y without Q V X Z': function () {
+    assert.strictEqual(TE.HAND_OFFSET.left, 12);
+    assert.strictEqual(typed([12]).getText(), ' ');
+    var left = TE.KEYMAP.slice(13).map(function (k) { return k.char; }).join('');
+    assert.strictEqual(left, 'LMNOPRSTUWY');
+    assert.strictEqual(typed([12 + 1, 12 + 4, 12 + 10]).getText(), 'LOW');
+  },
   'first key is space, then A-K': function () {
-    assert.strictEqual(TE.KEYMAP.length, 12);
+    assert.strictEqual(TE.KEYMAP.length, 24);
     assert.strictEqual(typed([0]).getText(), ' ');
     assert.strictEqual(typed([1, 2, 11]).getText(), 'ABK');
   },
