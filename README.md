@@ -1,99 +1,69 @@
 # VR Finger Keyboard (12 Button)
 
-A WebVR application for typing using 12 buttons (A–L) arranged across the segments of the right-hand fingers (excluding the thumb). Button **A** is at the tip of the index finger and continues sequentially to button **L** at the base of the little finger.
+Type with one hand: 12 keys sit on the segments (phalanges) of the right hand's index, middle, ring and little fingers. Tap a segment with your thumb. Keys work like an old phone keypad (multi-tap).
 
-## Features
+**Live:** https://meizano.github.io/vr_finger_keyboard_12_button/
 
-- **Landing Page** — VR menu scene to choose between two versions
-- **Quest Version** — For dedicated VR headsets (Meta Quest 3, etc.) using native WebXR hand tracking
-- **Cardboard Version** — For Google Cardboard using phone camera hand tracking via MediaPipe Hands
-- **Gaze-based navigation** — Look at panels/buttons for 2 seconds to select (works with Cardboard, Quest, and desktop)
-- **Visual feedback** — Buttons change color on hover (yellow) and press (green flash)
-- **Text display** — Typed text shown on a panel in front of the user
-- **Backspace & Clear** — Gaze-activated buttons to delete or clear text
-- **Home navigation** — Return to landing page from either version
+Runs in the browser on:
+- **Meta Quest** (2 / 3 / Pro) in Meta Quest Browser, using WebXR hand tracking
+- **Android phones** in Chrome, using the rear camera and MediaPipe Hands. Use it full screen, or switch to **Cardboard mode** (side-by-side stereo) for a phone VR viewer.
 
-## Button Layout
+## Key Layout (multi-tap)
 
-Each of the 4 non-thumb fingers has 3 phalanges (segments), giving 4 × 3 = 12 buttons:
+Rows are fingers. Columns are segments, from the fingertip to the base.
 
-| Button | Finger | Segment (Phalanx) |
-|--------|--------|-------------------|
-| A | Index | Distal (tip) |
-| B | Index | Intermediate (middle) |
-| C | Index | Proximal (base) |
-| D | Middle | Distal |
-| E | Middle | Intermediate |
-| F | Middle | Proximal |
-| G | Ring | Distal |
-| H | Ring | Intermediate |
-| I | Ring | Proximal |
-| J | Little | Distal |
-| K | Little | Intermediate |
-| L | Little | Proximal |
+| Finger | Tip (distal) | Middle (intermediate) | Base (proximal) |
+|--------|--------------|-----------------------|-----------------|
+| Index  | `. , ? ! ' 1` | `A B C 2` | `D E F 3` |
+| Middle | `G H I 4` | `J K L 5` | `M N O 6` |
+| Ring   | `P Q R S 7` | `T U V 8` | `W X Y Z 9` |
+| Little | **DEL** (backspace) | **SPACE** | **Shift** (Abc → ABC → abc) |
 
-## Requirements
-
-### Quest Version
-- VR headset with hand tracking support (Meta Quest 2/3, etc.)
-- WebXR-compatible browser (Meta Quest Browser, Chrome/Edge with WebXR)
-- Hand tracking enabled in headset settings
-
-### Cardboard Version
-- Smartphone with rear camera
-- Google Cardboard or similar phone VR viewer
-- Browser with `getUserMedia` camera access (Chrome, Safari, Firefox)
-- HTTPS connection or localhost (required for camera access)
+- Tap the same key again within 0.9 s to cycle its characters. The current choice shows in yellow under the text, e.g. `a [b] c 2`.
+- A pause, a different key, SPACE or DEL confirms the character. DEL on an unconfirmed character cancels it.
+- `Abc` capitalises the next letter only, `ABC` is caps lock, `abc` is lower case.
+- A key types **once per touch**. Lift the thumb away from the key before tapping it again.
+- Home / Delete / Clear: look at the 3D panel for 2 seconds (gaze), or use the on-screen buttons.
 
 ## How to Run
 
-1. **Start a local server** in the project directory:
+Camera access and WebXR only work over **HTTPS** (or on `localhost`), so a phone or headset can't use `http://<your-PC-IP>:8080`.
 
-   ```bash
-   python -m http.server 8080
-   ```
+### On a device (recommended)
+Open the GitHub Pages URL above on the Quest or Android phone.
+- **Quest**: pick *Meta Quest*, tap *Enter VR*, and put the controllers down so hand tracking takes over. Hand tracking must be on in *Settings → Movement tracking*.
+- **Android**: pick *Android phone* and allow the camera. Hold your right hand in front of the rear camera, palm facing the phone. Tap **Cardboard mode** to go fullscreen in landscape with a side-by-side view. *Exit Cardboard* or the back gesture leaves it.
 
-   Or with Node.js:
+### Locally on a PC
+```bash
+python -m http.server 8080
+```
+Open http://localhost:8080. To test on an Android phone or Quest plugged in over USB (with developer mode on), forward the port so the device sees it as localhost:
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+Then open http://localhost:8080 on the device.
 
-   ```bash
-   npx http-server -p 8080
-   ```
-
-2. **Open the landing page** in a browser:
-
-   ```
-   http://localhost:8080
-   ```
-
-3. **Select a version**:
-   - Click a panel (desktop) or look at it for 2 seconds (VR)
-   - Or enter VR mode and use gaze/controller selection
-
-### Quest Version
-1. Open `quest-version.html` (or select "VR Headset" from the landing page)
-2. Enter VR mode (click the VR button)
-3. Enable hand tracking if prompted
-4. Raise your right hand — 12 buttons will appear on your finger segments
-5. Tap buttons with your thumb to type
-
-### Cardboard Version
-1. Open `cardboard-version.html` (or select "Google Cardboard" from the landing page)
-2. Allow camera access when prompted
-3. Hold your right hand in front of the phone's rear camera
-4. Enter VR mode (place phone in Cardboard)
-5. Tap buttons with your thumb to type
+### Desktop debugging
+- Keys `1`–`9`, `*`/Backspace (DEL), `0`/Space (SPACE) and `#`/Shift work like the 12 keys on both pages.
+- Add `?debug` to the URL, e.g. `quest-version.html?debug`, to show the keys in a fixed grid when no hand is tracked.
+- Unit tests for the multi-tap engine: `node tests/multitap.test.js`
 
 ## File Structure
 
 ```
-vr_finger_keyboard_12_button/
-├── index.html                      # Landing page (VR menu)
-├── quest-version.html              # Quest version (WebXR hand tracking)
-├── cardboard-version.html          # Cardboard version (MediaPipe hand tracking)
+├── index.html                       # Landing page (choose Quest or Android)
+├── quest-version.html               # Quest: WebXR hand tracking
+├── cardboard-version.html           # Android: camera + MediaPipe, full screen / Cardboard
+├── css/toolbar.css                  # Shared HTML overlay + toolbar styles
 ├── js/
-│   ├── finger-keyboard-quest.js    # Quest component (3D joint tracking)
-│   └── finger-keyboard-cardboard.js # Cardboard component (2D landmark tracking)
-└── README.md                        # This file
+│   ├── multitap.js                  # DOM-free multi-tap text engine (KEYMAP)
+│   ├── keyboard-ui.js               # Shared: typing session, key spheres, press detection
+│   ├── finger-keyboard-quest.js     # Quest tracker (3D joints)
+│   ├── finger-keyboard-cardboard.js # Android tracker (2D landmarks)
+│   ├── cardboard-stereo.js          # Side-by-side stereo renderer (no WebXR session)
+│   └── gaze-cursor.js               # Gaze ring with fuse countdown
+└── tests/multitap.test.js
 ```
 
 ## Technology Stack
@@ -110,29 +80,31 @@ vr_finger_keyboard_12_button/
 1. Accesses the WebXR `XRHand` object via `session.inputSources`
 2. Reads 3D joint positions for 20 hand joints using `frame.getJointPose()`
 3. Calculates each button's position as the **midpoint between two consecutive joints** for each phalanx
-4. Offsets buttons to the **dorsal (back-of-hand) side** using the cross product of palm vectors
+4. Offsets keys slightly toward the **palm side** (where the thumb touches) using the cross product of palm vectors
 5. Tracks the `thumb-tip` joint position
-6. Detects presses by measuring **3D distance** from thumb-tip to button (threshold: 18mm)
+6. Detects presses by **3D distance** from thumb tip to key: press under 16 mm, re-arm above 26 mm
 7. Applies **exponential smoothing** to reduce joint jitter
-8. **Debounces** presses (400ms per-button cooldown)
+8. Only the nearest key can fire, once per thumb contact (hysteresis)
 
 ### Cardboard Version (`finger-keyboard-cardboard.js`)
 
 1. Gets camera feed via `getUserMedia({ facingMode: 'environment' })`
 2. Processes video frames with **MediaPipe Hands** to get 21 hand landmarks
-3. Maps 2D normalized coordinates to 3D VR positions on a plane
+3. Maps 2D normalized coordinates onto a head-locked video plane sized to the camera aspect
 4. Calculates each button's position as the midpoint of two landmarks for each phalanx
-5. Detects presses by measuring **2D normalized distance** from thumb-tip to button
+5. Detects presses by **2D distance** from thumb tip to key, scaled by hand size (wrist → middle knuckle)
 6. Shows camera feed as background plane with overlaid buttons
-7. Applies smoothing and debounce same as Quest version
+7. Applies smoothing and the same once-per-contact rule as the Quest version
+8. Cardboard mode renders the scene twice (left/right eye) with `THREE.StereoCamera`, without starting a WebXR session, so the camera loop keeps running
 
 ## Visual Feedback
 
-| State | Color | Opacity |
-|-------|-------|----------|
-| Default | Blue (#4488ff) | 0.8 |
-| Hover (thumb near) | Yellow (#ffcc00) | 0.9 |
-| Pressed | Green (#00ff00) | 1.0 (200ms flash) |
+| State | Color |
+|-------|-------|
+| Letter key | Blue (#4488ff) |
+| DEL / SPACE / Shift key | Purple (#9b59ff) |
+| Hover (thumb near) | Yellow (#ffcc00) |
+| Pressed | Green flash (180 ms) |
 
 ## Troubleshooting
 
@@ -140,10 +112,10 @@ vr_finger_keyboard_12_button/
 - Ensure hand tracking is enabled in headset settings
 - Use Meta Quest Browser or a WebXR-compatible browser
 - Make sure you're in VR mode (not just desktop view)
-- Check that `webxr="optionalFeatures: hand-tracking"` is set on the scene
+- Put the controllers down; the Quest switches to hands after a moment
 
-### Camera access denied (Cardboard)
-- Use HTTPS or localhost (browsers block camera on HTTP)
+### Camera access denied (Android)
+- Use the HTTPS (GitHub Pages) URL, or localhost via `adb reverse`. Browsers block the camera on plain HTTP.
 - Check browser permissions for camera access
 - Try a different browser (Chrome recommended)
 - Ensure no other app is using the camera
@@ -165,34 +137,19 @@ vr_finger_keyboard_12_button/
 
 ## Customization
 
-Both components accept schema parameters:
+If presses are too easy or too hard to trigger, tune the thresholds:
 
-### Quest Version
 ```html
-<a-entity finger-keyboard-quest="
-  pressThreshold: 0.018;
-  hoverThreshold: 0.030;
-  debounceTime: 400;
-  dorsalOffset: 0.010;
-  smoothing: 0.3;
-  buttonRadius: 0.012;
-"></a-entity>
+<!-- Quest (metres) -->
+<a-entity finger-keyboard-quest="pressThreshold: 0.016; releaseThreshold: 0.026; hoverThreshold: 0.035;
+                                 surfaceOffset: 0.008; smoothing: 0.3; buttonRadius: 0.014"></a-entity>
+
+<!-- Android (fractions of hand size) -->
+<a-entity finger-keyboard-cardboard="pressRatio: 0.16; releaseRatio: 0.26; hoverRatio: 0.34;
+                                     smoothing: 0.3; buttonRadius: 0.06"></a-entity>
 ```
 
-### Cardboard Version
-```html
-<a-entity finger-keyboard-cardboard="
-  pressThreshold: 0.03;
-  hoverThreshold: 0.05;
-  debounceTime: 400;
-  buttonRadius: 0.06;
-  planeWidth: 4;
-  planeHeight: 2.5;
-  planeY: 1.8;
-  planeZ: -2;
-  smoothing: 0.3;
-"></a-entity>
-```
+The multi-tap timeout is set in `js/keyboard-ui.js` (`timeout: 900`).
 
 ## License
 

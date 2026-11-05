@@ -5,38 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>VR Finger Keyboard - Quest</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="./js/multitap.js"></script>
+  <script src="./js/keyboard-ui.js"></script>
   <script src="./js/finger-keyboard-quest.js"></script>
   <script src="./js/gaze-cursor.js"></script>
-  <style>
-    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
-    .overlay {
-      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-      z-index: 100; pointer-events: none; text-align: center;
-    }
-    .overlay h1 { color: #4488ff; font-size: 18px; margin: 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
-    .overlay p { color: #aaa; font-size: 12px; margin: 4px 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
-  </style>
+  <link rel="stylesheet" href="./css/toolbar.css">
 </head>
 <body>
   <div class="overlay">
-    <h1>Quest Version</h1>
-    <p>Enter VR and enable hand tracking</p>
+    <h1>Meta Quest Version</h1>
+    <p>Enter VR with hand tracking on. Tap finger segments with your right thumb.</p>
+  </div>
+  <div class="toolbar">
+    <button data-fk-action="home">Home</button>
+    <button data-fk-action="backspace">Delete</button>
+    <button data-fk-action="clear">Clear</button>
   </div>
 
-  <a-scene webxr="optionalFeatures: hand-tracking" background="color: #1a1a2e" renderer="antialias: true">
+  <a-scene webxr="optionalFeatures: hand-tracking, local-floor" background="color: #1a1a2e" renderer="antialias: true">
 
-    <!-- Lighting -->
     <a-entity light="type: ambient; intensity: 0.5"></a-entity>
     <a-entity light="type: directional; intensity: 0.5" position="0 1 1"></a-entity>
 
-    <!-- Camera with gaze cursor (for Home / Backspace / Clear buttons) -->
-    <a-entity camera position="0 1.6 0"
+    <!-- Camera with gaze cursor (for Home / Delete / Clear) -->
+    <a-entity camera position="0 1.6 0" look-controls
               cursor="fuse: true; fuseTimeout: 2000"
               raycaster="objects: .selectable; far: 10"
               gaze-cursor>
     </a-entity>
 
-    <!-- Right hand: hand model + finger keyboard buttons -->
+    <!-- Right hand: hand model + finger keyboard keys -->
     <a-entity id="right-hand"
               hand-tracking-controls="hand: right; modelColor: #aaaaaa"
               finger-keyboard-quest>
@@ -44,81 +42,46 @@
 
     <!-- Text display panel -->
     <a-entity id="text-display" position="0 1.5 -1.2">
-      <a-plane geometry="width: 2.2; height: 0.7" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
-      <a-text value="VR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.22 0.01"></a-text>
-      <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
+      <a-plane geometry="width: 2.2; height: 0.8" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
+      <a-text value="VR Finger Keyboard" align="center" color="#4488ff" width="2.5" position="0 0.3 0.01"></a-text>
+      <a-text id="typed-text" value="_" align="center" baseline="center" color="white" width="2" wrap-count="30" position="0 0.02 0.01"></a-text>
+      <a-text id="pending-text" value="" align="center" color="#ffcc00" width="1.8" position="0 -0.3 0.01"></a-text>
     </a-entity>
 
-    <!-- Home button -->
+    <!-- Keymap legend (rows = fingers, columns = tip / middle / base) -->
+    <a-entity id="legend" position="-1.45 1.5 -1.0" rotation="0 35 0">
+      <a-plane geometry="width: 0.8; height: 0.62" material="color: #111827; opacity: 0.9; side: double"></a-plane>
+      <a-text value="tip     middle    base" align="center" color="#888888" width="0.9" position="0.08 0.24 0.01"></a-text>
+      <a-text value="index    .,?!    ABC    DEF&#10;middle   GHI    JKL    MNO&#10;ring     PQRS   TUV    WXYZ&#10;little   DEL    SPACE  Shift"
+              align="left" color="white" width="0.8" font="monoid" position="-0.36 0 0.01"></a-text>
+      <a-text value="Tap a key again to cycle letters" align="center" color="#888888" width="0.8" position="0 -0.24 0.01"></a-text>
+    </a-entity>
+
+    <!-- Gaze buttons -->
     <a-entity class="selectable" id="home-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
-              position="0.95 1.85 -1.2">
-      <a-text value="Home" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+              position="0.95 2.05 -1.2">
+      <a-text value="Home" align="center" color="white" width="1.2" position="0 0 0.01"></a-text>
     </a-entity>
-
-    <!-- Backspace button -->
     <a-entity class="selectable" id="backspace-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
-              position="-0.95 1.85 -1.2">
-      <a-text value="Delete" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+              position="-0.95 2.05 -1.2">
+      <a-text value="Delete" align="center" color="white" width="1.2" position="0 0 0.01"></a-text>
     </a-entity>
-
-    <!-- Clear button -->
     <a-entity class="selectable" id="clear-btn"
               geometry="primitive: plane; width: 0.4; height: 0.2"
               material="color: #333333; opacity: 0.8; side: double"
-              position="0 1.0 -1.2">
-      <a-text value="Clear" align="center" color="white" width="0.35" position="0 0 0.01"></a-text>
+              position="0 2.05 -1.2">
+      <a-text value="Clear" align="center" color="white" width="1.2" position="0 0 0.01"></a-text>
     </a-entity>
 
-    <!-- Instructions -->
-    <a-text value="Tap finger segments with your thumb to type" align="center" color="#666666" width="3"
-            position="0 0.65 -1.2"></a-text>
+    <a-text value="Raise your right hand and tap finger segments with your thumb" align="center" color="#666666" width="2.5"
+            position="0 0.95 -1.2"></a-text>
 
-    <!-- Floor -->
     <a-plane geometry="width: 10; height: 10" rotation="-90 0 0" position="0 0 0"
              material="color: #0f0f1e"></a-plane>
-
   </a-scene>
-
-  <script>
-    // Home button → landing page
-    document.querySelector('#home-btn').addEventListener('click', function () {
-      window.location.href = 'index.html';
-    });
-
-    // Backspace button → delete last character
-    document.querySelector('#backspace-btn').addEventListener('click', function () {
-      var textEl = document.querySelector('#typed-text');
-      var current = textEl.getAttribute('value') || '';
-      if (current.length > 0) {
-        var newText = current.slice(0, -1);
-        textEl.setAttribute('value', newText);
-        var fk = document.querySelector('#right-hand').components['finger-keyboard-quest'];
-        if (fk) fk.typedText = newText;
-      }
-    });
-
-    // Clear button → clear all text
-    document.querySelector('#clear-btn').addEventListener('click', function () {
-      var textEl = document.querySelector('#typed-text');
-      textEl.setAttribute('value', '');
-      var fk = document.querySelector('#right-hand').components['finger-keyboard-quest'];
-      if (fk) fk.typedText = '';
-    });
-
-    // Visual feedback for gaze buttons
-    ['home-btn', 'backspace-btn', 'clear-btn'].forEach(function (id) {
-      var el = document.querySelector('#' + id);
-      el.addEventListener('mouseenter', function () {
-        el.setAttribute('material', 'color: #2a2a6e; opacity: 1.0');
-      });
-      el.addEventListener('mouseleave', function () {
-        el.setAttribute('material', 'color: #333333; opacity: 0.8');
-      });
-    });
-  </script>
 </body>
 </html>

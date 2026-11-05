@@ -2,137 +2,110 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VR Finger Keyboard - Cardboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>VR Finger Keyboard - Android</title>
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+  <script src="./js/multitap.js"></script>
+  <script src="./js/keyboard-ui.js"></script>
+  <script src="./js/cardboard-stereo.js"></script>
   <script src="./js/finger-keyboard-cardboard.js"></script>
   <script src="./js/gaze-cursor.js"></script>
-  <style>
-    body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; }
-    .overlay {
-      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-      z-index: 100; pointer-events: none; text-align: center;
-    }
-    .overlay h1 { color: #4488ff; font-size: 18px; margin: 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
-    .overlay p { color: #aaa; font-size: 12px; margin: 4px 0; text-shadow: 0 0 10px rgba(0,0,0,0.9); }
-  </style>
+  <link rel="stylesheet" href="./css/toolbar.css">
 </head>
 <body>
   <div class="overlay">
-    <h1>Cardboard Version</h1>
-    <p>Allow camera access — works without VR for testing</p>
+    <h1>Android Version</h1>
+    <p>Allow the camera, then tap finger segments with your right thumb</p>
   </div>
+  <div class="toolbar">
+    <button data-fk-action="home">Home</button>
+    <button data-fk-action="backspace">Delete</button>
+    <button data-fk-action="clear">Clear</button>
+    <button id="stereo-toggle">Cardboard mode</button>
+  </div>
+  <button class="exit-stereo" id="stereo-exit">Exit Cardboard</button>
 
-  <!-- Video element for camera feed (visible as small preview for debugging) -->
+  <!-- Camera source for MediaPipe and the video texture (kept off-screen but playing) -->
   <video id="camera-video" autoplay playsinline muted
-         style="position:fixed; bottom:5px; right:5px; width:160px; height:120px; z-index:50; border:1px solid #333; border-radius:4px; object-fit:cover;"></video>
+         style="position:fixed; left:0; top:0; width:2px; height:2px; opacity:0; pointer-events:none;"></video>
 
-  <a-scene background="color: #0f0f1e" renderer="antialias: true; logarithmicDepthBuffer: true">
+  <a-scene vr-mode-ui="enabled: false" cardboard-stereo="enabled: false"
+           background="color: #0f0f1e" renderer="antialias: true" loading-screen="enabled: false">
 
-    <!-- Lighting -->
     <a-entity light="type: ambient; intensity: 0.6"></a-entity>
     <a-entity light="type: directional; intensity: 0.4" position="0 1 1"></a-entity>
 
-    <!-- Camera with gaze cursor (for Home / Del / Clear buttons) -->
-    <a-entity camera position="0 1.6 0"
+    <!-- Camera: phone orientation turns the view; gaze cursor selects the Home/Delete/Clear panels -->
+    <a-entity id="camera" camera position="0 1.6 0" look-controls
               cursor="fuse: true; fuseTimeout: 2000"
               raycaster="objects: .selectable; far: 10"
               gaze-cursor>
+      <!-- Head-locked HUD: camera feed + keys + typed text. Sizes are set by the component. -->
+      <a-entity id="hud" finger-keyboard-cardboard>
+        <a-plane id="video-plane" position="0 0 -2" width="3.33" height="2.5"
+                 material="src: #camera-video; shader: flat; side: double"></a-plane>
+        <a-text id="status-text" value="Initializing..." align="center" baseline="center" wrap-count="46" color="white" width="3"
+                position="0 0 -1.99"></a-text>
+        <a-entity id="text-display" position="0 1.4 -1.98">
+          <a-plane geometry="width: 3; height: 0.6" material="color: #16213e; opacity: 0.85; side: double"></a-plane>
+          <a-text id="typed-text" value="_" align="center" baseline="center" color="white" width="2.8" wrap-count="34" position="0 0.07 0.01"></a-text>
+          <a-text id="pending-text" value="" align="center" color="#ffcc00" width="2.2" position="0 -0.21 0.01"></a-text>
+        </a-entity>
+      </a-entity>
     </a-entity>
 
-    <!-- Camera feed background plane -->
-    <a-plane id="video-plane"
-             geometry="width: 4; height: 2.5"
-             position="0 1.8 -2"
-             material="src: #camera-video; shader: flat; side: double"></a-plane>
-
-    <!-- Status text (updated by component) -->
-    <a-text id="status-text" value="Initializing..." align="center" color="white" width="3"
-            position="0 1.8 -1.99"></a-text>
-
-    <!-- Finger keyboard component (manages 12 button entities) -->
-    <a-entity id="cardboard-keyboard"
-              finger-keyboard-cardboard="planeY: 1.8; planeHeight: 2.5; planeWidth: 4">
-    </a-entity>
-
-    <!-- Text display panel (above video) -->
-    <a-entity id="text-display" position="0 3.2 -2">
-      <a-plane geometry="width: 4; height: 0.6" material="color: #16213e; opacity: 0.9; side: double"></a-plane>
-      <a-text value="VR Finger Keyboard" align="center" color="#4488ff" width="3" position="0 0.15 0.01"></a-text>
-      <a-text id="typed-text" value="" align="center" color="white" width="4" position="0 -0.05 0.01"></a-text>
-    </a-entity>
-
-    <!-- Home button -->
-    <a-entity class="selectable" id="home-btn"
-              geometry="primitive: plane; width: 0.5; height: 0.25"
-              material="color: #333333; opacity: 0.8; side: double"
-              position="1.5 0.3 -1.5">
-      <a-text value="Home" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
-    </a-entity>
-
-    <!-- Backspace button -->
+    <!-- Gaze buttons below eye level: look down at one for 2 s -->
     <a-entity class="selectable" id="backspace-btn"
               geometry="primitive: plane; width: 0.5; height: 0.25"
               material="color: #333333; opacity: 0.8; side: double"
-              position="-1.5 0.3 -1.5">
-      <a-text value="Delete" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
+              position="-0.65 0.55 -1.2" rotation="-45 0 0">
+      <a-text value="Delete" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
     </a-entity>
-
-    <!-- Clear button -->
     <a-entity class="selectable" id="clear-btn"
               geometry="primitive: plane; width: 0.5; height: 0.25"
               material="color: #333333; opacity: 0.8; side: double"
-              position="0 0.3 -1.5">
-      <a-text value="Clear" align="center" color="white" width="0.45" position="0 0 0.01"></a-text>
+              position="0 0.55 -1.2" rotation="-45 0 0">
+      <a-text value="Clear" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
+    </a-entity>
+    <a-entity class="selectable" id="home-btn"
+              geometry="primitive: plane; width: 0.5; height: 0.25"
+              material="color: #333333; opacity: 0.8; side: double"
+              position="0.65 0.55 -1.2" rotation="-45 0 0">
+      <a-text value="Home" align="center" color="white" width="1.5" position="0 0 0.01"></a-text>
     </a-entity>
 
-    <!-- Instructions -->
-    <a-text value="Show your right hand to the camera and tap with your thumb" align="center" color="#666666" width="3"
-            position="0 0.7 -1.5"></a-text>
-
-    <!-- Floor -->
     <a-plane geometry="width: 10; height: 10" rotation="-90 0 0" position="0 0 0"
              material="color: #0a0a1a"></a-plane>
-
   </a-scene>
 
   <script>
-    // Home button → landing page
-    document.querySelector('#home-btn').addEventListener('click', function () {
-      window.location.href = 'index.html';
-    });
+    (function () {
+      var scene = document.querySelector('a-scene');
 
-    // Backspace button → delete last character
-    document.querySelector('#backspace-btn').addEventListener('click', function () {
-      var textEl = document.querySelector('#typed-text');
-      var current = textEl.getAttribute('value') || '';
-      if (current.length > 0) {
-        var newText = current.slice(0, -1);
-        textEl.setAttribute('value', newText);
-        var fk = document.querySelector('#cardboard-keyboard').components['finger-keyboard-cardboard'];
-        if (fk) fk.typedText = newText;
+      function setStereo(on) {
+        if (on) {
+          var root = document.documentElement;
+          var fs = root.requestFullscreen ? root.requestFullscreen() : null;
+          Promise.resolve(fs).then(function () {
+            if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
+          }).catch(function () { /* not supported (desktop) - stereo still works */ });
+        } else {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+          try { screen.orientation.unlock(); } catch (e) {}
+        }
+        scene.setAttribute('cardboard-stereo', 'enabled', on);
+        document.body.classList.toggle('stereo', on);
       }
-    });
 
-    // Clear button → clear all text
-    document.querySelector('#clear-btn').addEventListener('click', function () {
-      var textEl = document.querySelector('#typed-text');
-      textEl.setAttribute('value', '');
-      var fk = document.querySelector('#cardboard-keyboard').components['finger-keyboard-cardboard'];
-      if (fk) fk.typedText = '';
-    });
-
-    // Visual feedback for gaze buttons
-    ['home-btn', 'backspace-btn', 'clear-btn'].forEach(function (id) {
-      var el = document.querySelector('#' + id);
-      el.addEventListener('mouseenter', function () {
-        el.setAttribute('material', 'color: #2a2a6e; opacity: 1.0');
+      document.querySelector('#stereo-toggle').addEventListener('click', function () { setStereo(true); });
+      document.querySelector('#stereo-exit').addEventListener('click', function () { setStereo(false); });
+      // Leaving fullscreen (e.g. Android back gesture) also leaves Cardboard mode.
+      document.addEventListener('fullscreenchange', function () {
+        if (!document.fullscreenElement && document.body.classList.contains('stereo')) setStereo(false);
       });
-      el.addEventListener('mouseleave', function () {
-        el.setAttribute('material', 'color: #333333; opacity: 0.8');
-      });
-    });
+    })();
   </script>
 </body>
 </html>

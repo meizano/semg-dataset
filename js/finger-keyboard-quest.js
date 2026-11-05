@@ -1,185 +1,149 @@
 /**
  * finger-keyboard-quest
- * A-Frame component for VR finger keyboard using WebXR hand tracking.
- * Places 12 buttons (A-L) on the right hand's finger segments (excluding thumb).
- * Detects thumb-tip proximity to register key presses.
+ * A-Frame component for the finger keyboard using WebXR hand tracking (Meta Quest).
+ * Places 12 multi-tap keys on the right hand's finger segments (excluding thumb)
+ * and types when the thumb tip touches a segment.
+ * Requires multitap.js and keyboard-ui.js.
  */
 AFRAME.registerComponent('finger-keyboard-quest', {
   schema: {
-    pressThreshold: { default: 0.018 },
-    hoverThreshold: { default: 0.030 },
-    debounceTime: { default: 400 },
-    dorsalOffset: { default: 0.010 },
+    pressThreshold: { default: 0.016 },   // m, thumb tip -> key centre to press
+    releaseThreshold: { default: 0.026 }, // m, thumb must move this far away to re-arm
+    hoverThreshold: { default: 0.035 },
+    surfaceOffset: { default: 0.008 },    // m, shift keys from bone centre toward the palm side
     smoothing: { default: 0.3 },
-    buttonRadius: { default: 0.012 },
+    buttonRadius: { default: 0.014 },
   },
 
   init: function () {
-    // Button layout: A at index tip -> L at little-finger base
-    this.buttonLayout = [
-      { letter: 'A', finger: 'index-finger',  joint1: 'phalanx-distal',       joint2: 'tip' },
-      { letter: 'B', finger: 'index-finger',  joint1: 'phalanx-intermediate', joint2: 'phalanx-distal' },
-      { letter: 'C', finger: 'index-finger',  joint1: 'phalanx-proximal',     joint2: 'phalanx-intermediate' },
-      { letter: 'D', finger: 'middle-finger', joint1: 'phalanx-distal',       joint2: 'tip' },
-      { letter: 'E', finger: 'middle-finger', joint1: 'phalanx-intermediate', joint2: 'phalanx-distal' },
-      { letter: 'F', finger: 'middle-finger', joint1: 'phalanx-proximal',     joint2: 'phalanx-intermediate' },
-      { letter: 'G', finger: 'ring-finger',   joint1: 'phalanx-distal',       joint2: 'tip' },
-      { letter: 'H', finger: 'ring-finger',   joint1: 'phalanx-intermediate', joint2: 'phalanx-distal' },
-      { letter: 'I', finger: 'ring-finger',   joint1: 'phalanx-proximal',     joint2: 'phalanx-intermediate' },
-      { letter: 'J', finger: 'little-finger', joint1: 'phalanx-distal',       joint2: 'tip' },
-      { letter: 'K', finger: 'little-finger', joint1: 'phalanx-intermediate', joint2: 'phalanx-distal' },
-      { letter: 'L', finger: 'little-finger', joint1: 'phalanx-proximal',     joint2: 'phalanx-intermediate' },
-    ];
+    // Key order matches MultiTap.KEYMAP: finger * 3 + segment (tip, middle, base).
+    var fingers = ['index-finger', 'middle-finger', 'ring-finger', 'little-finger'];
+    var segments = [['phalanx-distal', 'tip'], ['phalanx-intermediate', 'phalanx-distal'], ['phalanx-proximal', 'phalanx-intermediate']];
+    this.keyJoints = [];
+    fingers.forEach(function (f) {
+      segments.forEach(function (s) { this.keyJoints.push([f + '-' + s[0], f + '-' + s[1]]); }, this);
+    }, this);
 
-    this.jointNames = [
-      'wrist', 'thumb-tip',
-      'index-finger-metacarpal', 'little-finger-metacarpal',
-      'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip',
-      'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip',
-      'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip',
-      'little-finger-phalanx-proximal', 'little-finger-phalanx-intermediate', 'little-finger-phalanx-distal', 'little-finger-tip',
-    ];
+    this.jointNames = ['wrist', 'thumb-tip', 'index-finger-metacarpal', 'little-finger-metacarpal'];
+    fingers.forEach(function (f) {
+      ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].forEach(function (j) {
+        this.jointNames.push(f + '-' + j);
+      }, this);
+    }, this);
 
-    this.buttonEntities = [];
-    this.buttonStates = [];
-    this.jointCache = {};
-    this.typedText = '';
-    this.textDisplay = document.querySelector('#typed-text');
+    this.joints = {};      // name -> smoothed THREE.Vector3 (reused every frame)
+    this.jointValid = {};
+    this.dists = new Array(12);
+    this.keyPos = [];
+    for (var i = 0; i < 12; i++) this.keyPos.push(new THREE.Vector3());
+    this.v1 = new THREE.Vector3();
+    this.v2 = new THREE.Vector3();
+    this.palmNormal = new THREE.Vector3();
+    this.camPos = new THREE.Vector3();
+
+    this.session = FK.getSession();
+    this.detector = new FK.PressDetector();
+    this.buttons = FK.createButtons(this.el.sceneEl, { radius: this.data.buttonRadius, labelWidth: 0.19 });
 
     var self = this;
-    this.buttonLayout.forEach(function (button) {
-      var entity = document.createElement('a-entity');
-      entity.setAttribute('geometry', 'primitive: sphere; radius: ' + self.data.buttonRadius);
-      entity.setAttribute('material', 'color: #4488ff; opacity: 0.8; transparent: true; depthWrite: false');
-      entity.setAttribute('visible', false);
-
-      var text = document.createElement('a-text');
-      text.setAttribute('value', button.letter);
-      text.setAttribute('align', 'center');
-      text.setAttribute('color', 'white');
-      text.setAttribute('width', '0.4');
-      text.setAttribute('position', '0 0 ' + (self.data.buttonRadius + 0.002));
-      text.setAttribute('side', 'double');
-      entity.appendChild(text);
-
-      self.el.sceneEl.appendChild(entity);
-      self.buttonEntities.push(entity);
-      self.buttonStates.push({ hovered: false, lastPress: 0 });
+    this.session.onChange(function (key) {
+      if (key >= 0) self.buttons[key].flash();
+      FK.updateShiftLabel(self.buttons);
     });
   },
 
-  getJointPosition: function (jointName, frame, hand, referenceSpace) {
-    var jointSpace = hand.get(jointName);
-    if (!jointSpace) return null;
-    var pose = frame.getJointPose(jointSpace, referenceSpace);
-    if (!pose) return null;
-    var pos = pose.transform.position;
-    if (this.jointCache[jointName]) {
-      var c = this.jointCache[jointName];
+  readJoint: function (name, frame, hand, refSpace) {
+    this.jointValid[name] = false;
+    var space = hand.get(name);
+    if (!space) return;
+    var pose = frame.getJointPose(space, refSpace);
+    if (!pose) return;
+    var p = pose.transform.position;
+    var v = this.joints[name];
+    if (!v) {
+      this.joints[name] = new THREE.Vector3(p.x, p.y, p.z);
+    } else {
       var s = this.data.smoothing;
-      c.x = c.x * s + pos.x * (1 - s);
-      c.y = c.y * s + pos.y * (1 - s);
-      c.z = c.z * s + pos.z * (1 - s);
-      return new THREE.Vector3(c.x, c.y, c.z);
+      v.set(v.x * s + p.x * (1 - s), v.y * s + p.y * (1 - s), v.z * s + p.z * (1 - s));
     }
-    this.jointCache[jointName] = { x: pos.x, y: pos.y, z: pos.z };
-    return new THREE.Vector3(pos.x, pos.y, pos.z);
+    this.jointValid[name] = true;
   },
 
-  calculateDorsalNormal: function (jp) {
-    var wrist = jp['wrist'];
-    var iMeta = jp['index-finger-metacarpal'];
-    var lMeta = jp['little-finger-metacarpal'];
-    if (!wrist || !iMeta || !lMeta) return null;
-    var v1 = new THREE.Vector3().subVectors(iMeta, wrist);
-    var v2 = new THREE.Vector3().subVectors(lMeta, wrist);
-    return new THREE.Vector3().crossVectors(v1, v2).normalize();
-  },
-
-  tick: function (time, delta) {
+  findRightHand: function () {
     var renderer = this.el.sceneEl.renderer;
-    if (!renderer || !renderer.xr) return;
+    if (!renderer || !renderer.xr || !renderer.xr.isPresenting) return null;
     var session = renderer.xr.getSession();
-    if (!session) return;
-
-    var hand = null;
-    var inputs = session.inputSources;
-    for (var i = 0; i < inputs.length; i++) {
-      if (inputs[i].handedness === 'right' && inputs[i].hand) { hand = inputs[i].hand; break; }
+    if (!session) return null;
+    for (var i = 0; i < session.inputSources.length; i++) {
+      var src = session.inputSources[i];
+      if (src.handedness === 'right' && src.hand) return src.hand;
     }
-    if (!hand || hand.size === 0) return;
-
-    var frame = this.el.sceneEl.frame;
-    if (!frame) return;
-    var refSpace = renderer.xr.getReferenceSpace();
-
-    // Gather joint positions
-    var jp = {};
-    for (var j = 0; j < this.jointNames.length; j++) {
-      var p = this.getJointPosition(this.jointNames[j], frame, hand, refSpace);
-      if (p) jp[this.jointNames[j]] = p;
-    }
-    if (!jp['thumb-tip'] || !jp['wrist']) return;
-
-    var dorsal = this.calculateDorsalNormal(jp);
-    if (!dorsal) return;
-
-    var thumbTip = jp['thumb-tip'];
-    var self = this;
-    var cam = this.el.sceneEl.camera;
-    var camPos = new THREE.Vector3();
-    cam.getWorldPosition(camPos);
-
-    this.buttonLayout.forEach(function (btn, idx) {
-      var j1n = btn.finger + '-' + btn.joint1;
-      var j2n = btn.finger + '-' + btn.joint2;
-      var j1 = jp[j1n];
-      var j2 = jp[j2n];
-      var ent = self.buttonEntities[idx];
-      var st = self.buttonStates[idx];
-
-      if (!j1 || !j2) { ent.setAttribute('visible', false); return; }
-      ent.setAttribute('visible', true);
-
-      var mid = new THREE.Vector3().addVectors(j1, j2).multiplyScalar(0.5);
-      mid.add(dorsal.clone().multiplyScalar(self.data.dorsalOffset));
-      ent.setAttribute('position', mid);
-
-      // Billboard text toward camera
-      var txt = ent.querySelector('a-text');
-      if (txt) { txt.object3D.lookAt(camPos); }
-
-      var dist = mid.distanceTo(thumbTip);
-      if (dist < self.data.hoverThreshold) {
-        if (!st.hovered) {
-          st.hovered = true;
-          ent.setAttribute('material', 'color: #ffcc00; opacity: 0.9');
-        }
-        if (dist < self.data.pressThreshold && time - st.lastPress > self.data.debounceTime) {
-          st.lastPress = time;
-          self.handlePress(btn.letter, idx);
-        }
-      } else {
-        if (st.hovered) {
-          st.hovered = false;
-          ent.setAttribute('material', 'color: #4488ff; opacity: 0.8');
-        }
-      }
-    });
+    return null;
   },
 
-  handlePress: function (letter, idx) {
-    this.typedText += letter;
-    if (this.typedText.length > 60) this.typedText = this.typedText.slice(-60);
-    if (this.textDisplay) this.textDisplay.setAttribute('value', this.typedText);
+  tick: function () {
+    var sceneEl = this.el.sceneEl;
+    sceneEl.camera.getWorldPosition(this.camPos);
 
-    var ent = this.buttonEntities[idx];
-    ent.setAttribute('material', 'color: #00ff00; opacity: 1.0');
-    var self = this;
-    setTimeout(function () {
-      ent.setAttribute('material', 'color: #ffcc00; opacity: 0.9');
-    }, 200);
+    var hand = this.findRightHand();
+    var frame = sceneEl.frame;
+    if (!hand || !frame) {
+      this.joints = {};
+      if (FK.debug) this.showDebugGrid();
+      else this.hideAll();
+      return;
+    }
 
-    this.el.emit('keypress', { letter: letter, text: this.typedText });
+    var refSpace = sceneEl.renderer.xr.getReferenceSpace();
+    for (var j = 0; j < this.jointNames.length; j++) this.readJoint(this.jointNames[j], frame, hand, refSpace);
+
+    var ok = this.jointValid;
+    if (!ok['thumb-tip'] || !ok['wrist'] || !ok['index-finger-metacarpal'] || !ok['little-finger-metacarpal']) {
+      this.hideAll();
+      return;
+    }
+
+    // For a right hand, (indexMeta - wrist) x (littleMeta - wrist) points out of the palm.
+    var J = this.joints;
+    this.v1.subVectors(J['index-finger-metacarpal'], J['wrist']);
+    this.v2.subVectors(J['little-finger-metacarpal'], J['wrist']);
+    this.palmNormal.crossVectors(this.v1, this.v2).normalize();
+
+    var thumb = J['thumb-tip'];
+    for (var i = 0; i < 12; i++) {
+      var a = this.keyJoints[i][0], b = this.keyJoints[i][1];
+      var btn = this.buttons[i];
+      if (!ok[a] || !ok[b]) { btn.setVisible(false); this.dists[i] = Infinity; continue; }
+      var pos = this.keyPos[i].addVectors(J[a], J[b]).multiplyScalar(0.5)
+        .addScaledVector(this.palmNormal, this.data.surfaceOffset);
+      btn.el.object3D.position.copy(pos);
+      btn.el.object3D.lookAt(this.camPos);
+      btn.setVisible(true);
+      this.dists[i] = pos.distanceTo(thumb);
+    }
+
+    var res = this.detector.update(this.dists, {
+      press: this.data.pressThreshold,
+      release: this.data.releaseThreshold,
+      hover: this.data.hoverThreshold,
+    });
+    for (var k = 0; k < 12; k++) this.buttons[k].setHover(k === res.hover);
+    if (res.pressed !== -1) this.session.press(res.pressed);
+  },
+
+  hideAll: function () {
+    this.detector.reset();
+    for (var i = 0; i < 12; i++) { this.buttons[i].setVisible(false); this.buttons[i].setHover(false); }
+  },
+
+  /** ?debug without hand tracking: keys in a 4x3 grid in front of the viewer. */
+  showDebugGrid: function () {
+    for (var i = 0; i < 12; i++) {
+      var row = Math.floor(i / 3), col = i % 3;
+      var o = this.buttons[i].el.object3D;
+      o.position.set((col - 1) * 0.045, 1.42 - row * 0.04, -0.45);
+      o.lookAt(this.camPos);
+      this.buttons[i].setVisible(true);
+    }
   },
 });
