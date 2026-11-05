@@ -7,7 +7,7 @@
   <title>VR Finger Keyboard - Android</title>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
-  <script src="./js/multitap.js"></script>
+  <script src="./js/text-engine.js"></script>
   <script src="./js/keyboard-ui.js"></script>
   <script src="./js/cardboard-stereo.js"></script>
   <script src="./js/finger-keyboard-cardboard.js"></script>
@@ -32,7 +32,7 @@
          style="position:fixed; left:0; top:0; width:2px; height:2px; opacity:0; pointer-events:none;"></video>
 
   <a-scene vr-mode-ui="enabled: false" cardboard-stereo="enabled: false"
-           background="color: #0f0f1e" renderer="antialias: true" loading-screen="enabled: false">
+           background="color: #0f0f1e" renderer="antialias: false; maxCanvasWidth: 1280; maxCanvasHeight: 1280" loading-screen="enabled: false">
 
     <a-entity light="type: ambient; intensity: 0.6"></a-entity>
     <a-entity light="type: directional; intensity: 0.4" position="0 1 1"></a-entity>
@@ -51,7 +51,7 @@
         <a-entity id="text-display" position="0 1.4 -1.98">
           <a-plane geometry="width: 3; height: 0.6" material="color: #16213e; opacity: 0.85; side: double"></a-plane>
           <a-text id="typed-text" value="_" align="center" baseline="center" color="white" width="2.8" wrap-count="34" position="0 0.07 0.01"></a-text>
-          <a-text id="pending-text" value="" align="center" color="#ffcc00" width="2.2" position="0 -0.21 0.01"></a-text>
+          <a-text id="word-count" value="0 words   0 chars" align="center" color="#ffcc00" width="2.2" position="0 -0.21 0.01"></a-text>
         </a-entity>
       </a-entity>
     </a-entity>

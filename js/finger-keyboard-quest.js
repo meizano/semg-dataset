@@ -1,9 +1,9 @@
 /**
  * finger-keyboard-quest
  * A-Frame component for the finger keyboard using WebXR hand tracking (Meta Quest).
- * Places 12 multi-tap keys on the right hand's finger segments (excluding thumb)
+ * Places 12 keys on the right hand's finger segments (excluding thumb)
  * and types when the thumb tip touches a segment.
- * Requires multitap.js and keyboard-ui.js.
+ * Requires text-engine.js and keyboard-ui.js.
  */
 AFRAME.registerComponent('finger-keyboard-quest', {
   schema: {
@@ -16,7 +16,7 @@ AFRAME.registerComponent('finger-keyboard-quest', {
   },
 
   init: function () {
-    // Key order matches MultiTap.KEYMAP: finger * 3 + segment (tip, middle, base).
+    // Key order matches TextEngine.KEYMAP: finger * 3 + segment (tip, middle, base).
     var fingers = ['index-finger', 'middle-finger', 'ring-finger', 'little-finger'];
     var segments = [['phalanx-distal', 'tip'], ['phalanx-intermediate', 'phalanx-distal'], ['phalanx-proximal', 'phalanx-intermediate']];
     this.keyJoints = [];
@@ -43,12 +43,11 @@ AFRAME.registerComponent('finger-keyboard-quest', {
 
     this.session = FK.getSession();
     this.detector = new FK.PressDetector();
-    this.buttons = FK.createButtons(this.el.sceneEl, { radius: this.data.buttonRadius, labelWidth: 0.19 });
+    this.buttons = FK.createButtons(this.el.sceneEl, { radius: this.data.buttonRadius, labelWidth: 0.4 });
 
     var self = this;
     this.session.onChange(function (key) {
-      if (key >= 0) self.buttons[key].flash();
-      FK.updateShiftLabel(self.buttons);
+      self.buttons[key].flash();
     });
   },
 

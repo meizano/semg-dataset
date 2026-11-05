@@ -1,13 +1,13 @@
 /**
  * keyboard-ui.js
  * Shared pieces for both finger-keyboard trackers (Quest and Android):
- *  - FK.getSession(): one MultiTapEngine wired to the text panel, the
+ *  - FK.getSession(): one TextEngine wired to the text panel, the
  *    Delete/Clear/Home buttons (3D gaze buttons and HTML toolbar) and the
- *    desktop keyboard (1-9, *, 0, # / Backspace, Space, Shift).
+ *    desktop keyboard (Space, A-K, Backspace).
  *  - FK.createButtons(): 12 labelled spheres with idle/hover/press states.
  *  - FK.PressDetector: edge-triggered press with hysteresis, so a thumb that
  *    stays on a segment types once instead of repeating.
- * Requires multitap.js. Add ?debug to the URL to show the buttons in a fixed
+ * Requires text-engine.js. Add ?debug to the URL to show the buttons in a fixed
  * grid when no hand is tracked.
  */
 (function () {
@@ -54,7 +54,7 @@
 
   /** opts: { radius, labelWidth } -> array of 12 ButtonView, in KEYMAP order. */
   FK.createButtons = function (parentEl, opts) {
-    return MultiTap.KEYMAP.map(function (key) {
+    return TextEngine.KEYMAP.map(function (key) {
       var base = key.action ? COLORS.action : COLORS.idle;
       var ent = document.createElement('a-entity');
       ent.setAttribute('geometry', { primitive: 'sphere', radius: opts.radius, segmentsWidth: 16, segmentsHeight: 12 });
@@ -66,7 +66,8 @@
       txt.setAttribute('align', 'center');
       txt.setAttribute('baseline', 'center');
       txt.setAttribute('color', 'white');
-      txt.setAttribute('width', opts.labelWidth);
+      // labelWidth fits one character; longer labels (SPACE) shrink to stay on the sphere.
+      txt.setAttribute('width', opts.labelWidth / Math.max(1, key.label.length / 2));
       txt.setAttribute('position', '0 0 ' + (opts.radius * 1.05));
       txt.setAttribute('side', 'double');
       ent.appendChild(txt);
@@ -76,11 +77,6 @@
       ent.addEventListener('loaded', function () { view.apply(); });
       return view;
     });
-  };
-
-  /** Keep the shift key's label showing the current case mode. */
-  FK.updateShiftLabel = function (buttons) {
-    buttons[11].setLabel(FK.getSession().engine.getModeLabel());
   };
 
   // ---------- Press detection ----------
@@ -110,42 +106,33 @@
 
   // ---------- Typing session (singleton) ----------
 
-  var DEBUG_KEYS = {
-    '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8,
-    '*': 9, 'Backspace': 9, '0': 10, ' ': 10, '#': 11, 'Shift': 11,
-  };
   var MAX_DISPLAY = 90;
 
   function createSession() {
-    var engine = new MultiTap.MultiTapEngine({ timeout: 900 });
+    var engine = new TextEngine.Engine();
     var listeners = [];
     var s = { engine: engine };
 
     s.render = function () {
       var textEl = document.querySelector('#typed-text');
-      var hintEl = document.querySelector('#pending-text');
-      var shown = engine.getDisplayText();
+      var countEl = document.querySelector('#word-count');
+      var shown = engine.getText();
       if (shown.length > MAX_DISPLAY) shown = '...' + shown.slice(-MAX_DISPLAY);
       if (textEl) textEl.setAttribute('value', shown + '_');
-      if (hintEl) {
-        var hint = engine.getPendingHint();
-        hintEl.setAttribute('value', (hint ? hint + '     ' : '') + 'mode: ' + engine.getModeLabel());
+      if (countEl) {
+        var n = engine.wordCount();
+        countEl.setAttribute('value', n + (n === 1 ? ' word' : ' words') + '   ' + engine.getText().length + ' chars');
       }
-      listeners.forEach(function (fn) { fn(-1); });
     };
     s.press = function (key) {
-      engine.press(key, performance.now());
+      engine.press(key);
       s.render();
       listeners.forEach(function (fn) { fn(key); });
     };
-    s.backspace = function () { s.press(9); };
+    s.backspace = function () { engine.backspace(); s.render(); };
     s.clear = function () { engine.clear(); s.render(); };
-    /** fn(keyIndex) after every press; fn(-1) after every re-render. */
+    /** fn(keyIndex) after every key press. */
     s.onChange = function (fn) { listeners.push(fn); };
-
-    setInterval(function () {
-      if (engine.tick(performance.now())) s.render();
-    }, 100);
 
     return s;
   }
@@ -176,11 +163,15 @@
       if (fn) btn.addEventListener('click', fn);
     });
 
-    // Desktop keyboard, mapped like a phone keypad.
+    // Desktop keyboard: Space and A-K type the same as the finger keys.
     window.addEventListener('keydown', function (e) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      var key = DEBUG_KEYS[e.key];
-      if (key === undefined) return;
+      if (e.key === 'Backspace') { e.preventDefault(); s.backspace(); return; }
+      var key = -1;
+      for (var i = 0; i < TextEngine.KEYMAP.length; i++) {
+        if (TextEngine.KEYMAP[i].char === e.key.toUpperCase()) key = i;
+      }
+      if (key === -1) return;
       e.preventDefault();
       s.press(key);
     });

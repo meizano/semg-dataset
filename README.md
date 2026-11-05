@@ -1,6 +1,6 @@
 # VR Finger Keyboard (12 Button)
 
-Type with one hand: 12 keys sit on the segments (phalanges) of the right hand's index, middle, ring and little fingers. Tap a segment with your thumb. Keys work like an old phone keypad (multi-tap).
+Type with one hand: 12 keys sit on the segments (phalanges) of the right hand's index, middle, ring and little fingers. Tap a segment with your thumb. Each segment types one character, and the word count is shown under the text.
 
 **Live:** https://meizano.github.io/vr_finger_keyboard_12_button/
 
@@ -9,24 +9,23 @@ Runs in the browser on:
 - **Android phones** in Chrome, using the rear camera and MediaPipe Hands. Use it full screen, or switch to **Cardboard mode** (side-by-side stereo) for a phone VR viewer.
 
 Pages:
-- `quest-version.html`: Quest, multi-tap typing (this README)
+- `quest-version.html`: Quest, SPACE + A–K with word count (this README)
 - `quest3-mr-keyboard.html`: Quest 3 mixed reality (passthrough), A–L keys, scale-pulse feedback, Exit VR button
-- `cardboard-version.html`: Android phone, multi-tap typing, full screen or Cardboard
+- `cardboard-version.html`: Android phone, SPACE + A–K with word count, full screen or Cardboard
 
-## Key Layout (multi-tap)
+## Key Layout
 
 Rows are fingers. Columns are segments, from the fingertip to the base.
 
 | Finger | Tip (distal) | Middle (intermediate) | Base (proximal) |
 |--------|--------------|-----------------------|-----------------|
-| Index  | `. , ? ! ' 1` | `A B C 2` | `D E F 3` |
-| Middle | `G H I 4` | `J K L 5` | `M N O 6` |
-| Ring   | `P Q R S 7` | `T U V 8` | `W X Y Z 9` |
-| Little | **DEL** (backspace) | **SPACE** | **Shift** (Abc → ABC → abc) |
+| Index  | **SPACE** | A | B |
+| Middle | C | D | E |
+| Ring   | F | G | H |
+| Little | I | J | K |
 
-- Tap the same key again within 0.9 s to cycle its characters. The current choice shows in yellow under the text, e.g. `a [b] c 2`.
-- A pause, a different key, SPACE or DEL confirms the character. DEL on an unconfirmed character cancels it.
-- `Abc` capitalises the next letter only, `ABC` is caps lock, `abc` is lower case.
+- Each tap types its character immediately.
+- The panel shows the number of words (separated by SPACE) and characters.
 - A key types **once per touch**. Lift the thumb away from the key before tapping it again.
 - Home / Delete / Clear: look at the 3D panel for 2 seconds (gaze), or use the on-screen buttons.
 
@@ -50,9 +49,9 @@ adb reverse tcp:8080 tcp:8080
 Then open http://localhost:8080 on the device.
 
 ### Desktop debugging
-- Keys `1`–`9`, `*`/Backspace (DEL), `0`/Space (SPACE) and `#`/Shift work like the 12 keys on both pages.
+- Space, `A`–`K` and Backspace on the PC keyboard work like the finger keys on both pages.
 - Add `?debug` to the URL, e.g. `quest-version.html?debug`, to show the keys in a fixed grid when no hand is tracked.
-- Unit tests for the multi-tap engine: `node tests/multitap.test.js`
+- Unit tests for the text engine: `node tests/text-engine.test.js`
 
 ## File Structure
 
@@ -62,13 +61,13 @@ Then open http://localhost:8080 on the device.
 ├── cardboard-version.html           # Android: camera + MediaPipe, full screen / Cardboard
 ├── css/toolbar.css                  # Shared HTML overlay + toolbar styles
 ├── js/
-│   ├── multitap.js                  # DOM-free multi-tap text engine (KEYMAP)
+│   ├── text-engine.js               # DOM-free text engine (KEYMAP, word count)
 │   ├── keyboard-ui.js               # Shared: typing session, key spheres, press detection
 │   ├── finger-keyboard-quest.js     # Quest tracker (3D joints)
 │   ├── finger-keyboard-cardboard.js # Android tracker (2D landmarks)
 │   ├── cardboard-stereo.js          # Side-by-side stereo renderer (no WebXR session)
 │   └── gaze-cursor.js               # Gaze ring with fuse countdown
-└── tests/multitap.test.js
+└── tests/text-engine.test.js
 ```
 
 ## Technology Stack
@@ -107,7 +106,7 @@ Then open http://localhost:8080 on the device.
 | State | Color |
 |-------|-------|
 | Letter key | Blue (#4488ff) |
-| DEL / SPACE / Shift key | Purple (#9b59ff) |
+| SPACE key | Purple (#9b59ff) |
 | Hover (thumb near) | Yellow (#ffcc00) |
 | Pressed | Green flash (180 ms) |
 
@@ -153,8 +152,6 @@ If presses are too easy or too hard to trigger, tune the thresholds:
 <a-entity finger-keyboard-cardboard="pressRatio: 0.16; releaseRatio: 0.26; hoverRatio: 0.34;
                                      smoothing: 0.3; buttonRadius: 0.06"></a-entity>
 ```
-
-The multi-tap timeout is set in `js/keyboard-ui.js` (`timeout: 900`).
 
 ## License
 

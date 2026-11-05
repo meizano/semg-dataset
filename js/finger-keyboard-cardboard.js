@@ -4,9 +4,9 @@
  * Put this component on a "HUD" entity that is a child of the camera. It
  * expects these children of the same entity: #video-plane, #status-text,
  * #text-display. The camera feed is head-locked (like passthrough) and the
- * 12 multi-tap keys are drawn on top of the tracked finger segments.
+ * 12 keys are drawn on top of the tracked finger segments.
  * Works full-screen or with the cardboard-stereo scene component.
- * Requires multitap.js, keyboard-ui.js and MediaPipe Hands.
+ * Requires text-engine.js, keyboard-ui.js and MediaPipe Hands.
  */
 var FK_MEDIAPIPE_HANDS_VERSION = '0.4.1675469240';
 
@@ -23,7 +23,7 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
   },
 
   init: function () {
-    // Key order matches MultiTap.KEYMAP: finger * 3 + segment (tip, middle, base).
+    // Key order matches TextEngine.KEYMAP: finger * 3 + segment (tip, middle, base).
     // Each key sits between two MediaPipe landmarks.
     this.keyLandmarks = [
       [7, 8], [6, 7], [5, 6],       // index
@@ -46,12 +46,11 @@ AFRAME.registerComponent('finger-keyboard-cardboard', {
 
     this.session = FK.getSession();
     this.detector = new FK.PressDetector();
-    this.buttons = FK.createButtons(this.el, { radius: this.data.buttonRadius, labelWidth: 0.72 });
+    this.buttons = FK.createButtons(this.el, { radius: this.data.buttonRadius, labelWidth: 1.6 });
 
     var self = this;
     this.session.onChange(function (key) {
-      if (key >= 0) self.buttons[key].flash();
-      FK.updateShiftLabel(self.buttons);
+      self.buttons[key].flash();
     });
 
     this.setupCamera();
