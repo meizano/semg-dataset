@@ -5,6 +5,7 @@
 | Item | Value |
 |---|---|
 | Name | semg-dataset (current contents: VR Finger Keyboard, 12 Button) |
+| Naming decision | The repository name `semg-dataset` and the live URL (which still uses the old name `vr_finger_keyboard_12_button`) are kept. The code is the VR keyboard today; the dataset role is planned (AGENTS.md). The live URL is not changed, so existing links keep working. |
 | Type | Browser application (static web pages, no server, no build step) |
 | Purpose today | A text-entry prototype for mixed reality. The user types by tapping the 12 finger segments with the thumb, tracked by WebXR hand tracking (Meta Quest) or the camera with MediaPipe (Android phone). |
 | Planned purpose | Datasheet, loader and links to the archived sEMG dataset of the thesis project. Planned for Phase 4, released after data collection. |
@@ -12,8 +13,8 @@
 | Language | JavaScript (browser modules), HTML, CSS |
 | Repository | https://github.com/meizano/semg-dataset (renamed from `vr_finger_keyboard_12_button`) |
 | Live version | https://meizano.github.io/vr_finger_keyboard_12_button/ (GitHub Pages; the URL still uses the old name) |
-| Copyright holder | [Name of copyright holder, to be filled in] |
-| License | [To be decided. No LICENSE file is in the repository yet.] |
+| Copyright holder | Meizano |
+| License | To be provided later. |
 
 ## 2. Functions (current code)
 
@@ -72,7 +73,7 @@ The key layout is in the README: rows are fingers, columns are segments. Q, V, X
 ## 9. Authorship and development
 
 - Developed for postgraduate research at Universiti Teknikal Malaysia Melaka. AI assistance (Claude, by Anthropic) was used for parts of the code and documentation.
-- Copyright holder: [Name, to be filled in]. Date of first release: [to be filled in].
+- Copyright holder: Meizano. Date of first release: 2026.
 
 ## 10. Related software
 
