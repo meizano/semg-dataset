@@ -1,5 +1,7 @@
 # User manual: semg-dataset (VR Finger Keyboard)
 
+Bahasa Indonesia: [MANUAL_PENGGUNA.md](MANUAL_PENGGUNA.md)
+
 Running the keyboard pages. The full key layout and file list are in the README.
 
 ## 1. Use it on a device (recommended)
