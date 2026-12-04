@@ -45,7 +45,7 @@ Kolom yang bukan bagian dari rilis dicantumkan di sini agar ekspor dapat diperik
 - **Fase.** `PREPARATION` adalah hitung mundur dan istirahat sebelum menahan gestur. `ACTION` adalah saat menahan gestur. `REST` adalah tangan yang rileks setelah ditahan. Fase ditentukan oleh protokol di aplikasi web, bukan oleh sinyal.
 - **Percobaan.** Satu percobaan adalah satu rangkaian PREPARATION, ACTION, dan REST. Nomor percobaan diturunkan dari urutan fase (misalnya di `semg-pp-ml`), tidak disimpan di CSV.
 - **Repetisi.** Kemunculan ke-k suatu gestur dalam satu sesi adalah repetisinya. Repetisi dipakai untuk pembagian data (bagian 4).
-- **Kelas.** Istirahat dan 12 gestur membentuk 13 kelas. Pemetaan dari nama gestur ke kode kelas tercantum di `gestures.csv` (dilengkapi sebelum rilis; lihat bagian 6).
+- **Kelas.** Istirahat dan 12 gestur membentuk 13 kelas. Pemetaan dari nama gestur ke kode kelas dan tombol tercantum di `data/gestures.csv` (kode kelas P1 sampai P12 mengikuti penomoran segmen proyek; perlu dikonfirmasi dengan daftar gestur admin sebelum rilis, lihat bagian 6).
 
 ## 4. Aturan penggunaan
 
@@ -70,6 +70,6 @@ Kolom yang bukan bagian dari rilis dicantumkan di sini agar ekspor dapat diperik
 ## 6. Yang harus dilengkapi sebelum rilis
 
 - Penamaan berkas final dan kolom `participants.csv` (kelompok usia, jenis kelamin, tangan dominan; hanya pseudonim).
-- Tabel nama gestur ke kode kelas (`gestures.csv`). Nama gestur di sistem akuisisi dan kode kelas P1 sampai P12 yang dipakai pipeline harus dihubungkan secara eksplisit.
+- Konfirmasi tabel nama gestur ke kode kelas di `data/gestures.csv` dengan daftar gestur yang dimasukkan admin di sistem akuisisi. Pipeline (`semg-pp-ml`, `gesture_codes.py`) memakai tabel yang sama.
 - Berkas `checksums.sha256`.
 - Konfirmasi dari komite etik bahwa rumusan rilis tercakup.

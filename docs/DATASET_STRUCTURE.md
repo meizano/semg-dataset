@@ -45,7 +45,7 @@ Columns that are not part of the release are listed here so the export can be ch
 - **Phase.** `PREPARATION` is the countdown and rest before the hold. `ACTION` is the hold of the gesture. `REST` is the relaxed hand after the hold. The phase is set by the protocol in the web app, not by the signal.
 - **Trial.** A trial is one run of PREPARATION, ACTION and REST. The trial number is derived from the phase sequence (for example in `semg-pp-ml`). It is not stored in the CSV.
 - **Repetition.** The k-th time a gesture appears in a session is its repetition. Repetitions are used for splitting (section 4).
-- **Class.** Rest and the 12 gestures make 13 classes. The mapping from gesture name to class code is listed in `gestures.csv` (to be completed before release; see section 6).
+- **Class.** Rest and the 12 gestures make 13 classes. The mapping from gesture name to class code and to the key is in `data/gestures.csv` (class codes P1 to P12 follow the segment numbering of the project; to be confirmed against the admin gesture list before release, see section 6).
 
 ## 4. Rules for use
 
@@ -70,6 +70,6 @@ Columns that are not part of the release are listed here so the export can be ch
 ## 6. Items to complete before release
 
 - Final file naming and the `participants.csv` fields (age group, sex, dominant hand; pseudonymous only).
-- The gesture-name to class-code table (`gestures.csv`). The gesture names in the acquisition system and the class codes P1 to P12 used by the pipeline must be linked explicitly.
+- Confirm the gesture-name to class-code table in `data/gestures.csv` against the gesture list the admin enters in the acquisition system. The pipeline (`semg-pp-ml`, `gesture_codes.py`) uses the same table.
 - The `checksums.sha256` file.
 - Confirmation from the ethics committee that the release wording is covered.

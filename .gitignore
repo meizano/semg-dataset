@@ -21,3 +21,10 @@ __pycache__/
 # Misc
 *.log
 .env
+
+# Local agent instructions (not shared)
+AGENTS.md
+CLAUDE.md
+
+# Local agent folder (not shared)
+.claude/

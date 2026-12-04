@@ -1,0 +1,14 @@
+gesture_name,finger,segment,class_code,key
+rest,-,-,0,
+Telunjuk Atas,index,tip,P1,1
+Telunjuk Tengah,index,middle,P2,2
+Telunjuk Bawah,index,base,P3,3
+Middle Atas,middle,tip,P4,4
+Middle Tengah,middle,middle,P5,5
+Middle Bawah,middle,base,P6,6
+Manis Atas,ring,tip,P7,7
+Manis Tengah,ring,middle,P8,8
+Manis Bawah,ring,base,P9,9
+Kelingking Atas,little,tip,P10,Q
+Kelingking Tengah,little,middle,P11,0
+Kelingking Bawah,little,base,P12,W
