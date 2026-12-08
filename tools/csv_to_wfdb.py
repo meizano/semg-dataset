@@ -14,7 +14,8 @@ Rules
 - Gesture numbers: P1..P12 -> 1..12 (from data/gestures.csv), rest -> 13 (last, as in GrabMyo).
 - Signal: raw ADC counts (0..4095, 12-bit), 6 channels, 1000 Hz, stored as 16-bit integers.
   Units are "counts". The conversion to volts is not known until the amplifier gain is measured.
-- Participant and session codes must contain digits (P02 -> 2, S1 -> 1).
+- Participant and session codes are used exactly as typed (P01, S1) in folder and file names.
+  They may contain letters and digits only.
 
 Usage:  python csv_to_wfdb.py <csv_folder> <out_folder> [--gestures data/gestures.csv]
 Needs:  pip install wfdb numpy
@@ -40,11 +41,12 @@ RAW_COLS = [f"raw_ch{i}" for i in range(1, NCH + 1)]
 NEEDED = ["sample_index", "phase", "is_transition", "gesture", "participant_id", "session_id", *RAW_COLS]
 
 
-def digits(code: str, what: str) -> int:
-    m = re.search(r"(\d+)", code or "")
-    if not m:
-        raise ValueError(f"{what} '{code}' has no digits (use codes such as P02 and S1, not names)")
-    return int(m.group(1))
+def code_of(code: str, what: str) -> str:
+    """Participant or session code, kept as typed (P01, S1). Letters and digits only."""
+    c = (code or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9]{1,20}", c):
+        raise ValueError(f"{what} '{code}' must be letters and digits only (use codes such as P01 and S1, not names)")
+    return c
 
 
 def load_gesture_numbers(path: Path) -> dict:
@@ -105,7 +107,7 @@ def main():
             continue
         rows.sort(key=lambda r: int(r["sample_index"]))
         pid, sid = rows[0]["participant_id"], rows[0]["session_id"]
-        p, s = digits(pid, "participant_id"), digits(sid, "session_id")
+        p, s = code_of(pid, "participant_id"), code_of(sid, "session_id")
         participants.add(p)
         counter = defaultdict(int)
         for (phase, gname), seg in iter_trials(rows):
@@ -145,7 +147,7 @@ def main():
         w = csv.writer(f)
         w.writerow(["Sl", "ID", "Age", "Sex", "Forearm Length", "Upper ring circumference", "Wrist circumference"])
         for i, p in enumerate(sorted(participants), 1):
-            w.writerow([i, f"participant{p}", "", "", "", "", ""])
+            w.writerow([i, p, "", "", "", "", ""])
 
     lines = ["Gesture order (gesture number -> name). Numbers are used in the file names.", ""]
     for g in sorted(set(gnum.values())):

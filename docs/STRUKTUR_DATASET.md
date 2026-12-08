@@ -19,8 +19,9 @@ Session<S>/session<S>_participant<P>/
     session<S>_participant<P>_gesture<G>_trial<T>.dat    sampel (16-bit)
 ```
 
-- `S` = nomor sesi, `P` = nomor partisipan, `G` = nomor gestur (1 sampai 12, istirahat = 13),
-  `T` = nomor percobaan dalam sesi, partisipan dan gestur itu.
+- `S` = kode sesi, `P` = kode partisipan, keduanya persis seperti dimasukkan di aplikasi rekaman (misalnya
+  `S1` dan `P01`), `G` = nomor gestur (1 sampai 12, istirahat = 13), `T` = nomor percobaan dalam sesi,
+  partisipan dan gestur itu. Contoh: `SessionS1/sessionS1_participantP01/sessionS1_participantP01_gesture1_trial1.hea`.
 - Setiap `.dat` berisi satu percobaan: 6 kanal (A0 sampai A5), 1000 sampel per detik, bilangan 16-bit.
 - Satuan `counts`: nilai ADC 12-bit mentah (0 sampai 4095). Volt belum dinyatakan karena penguatan
   penguat harus diukur dahulu.
@@ -52,7 +53,7 @@ Satu baris per sampel, 1000 baris per detik. Kolom yang dipakai konverter:
 | `gesture` | nama atau kode gestur (P1..P12); kosong untuk istirahat |
 | `raw_ch1` .. `raw_ch6` | hitungan ADC mentah, kanal A0 sampai A5 |
 | `proc_ch1` .. `proc_ch6` | envelope on-device yang dikuadratkan (tidak dipakai untuk sinyal terbit) |
-| `participant_id`, `session_id` | kode (P02, S1). Jangan pernah nama. |
+| `participant_id`, `session_id` | kode (P01, S1), dipakai apa adanya di nama berkas. Jangan pernah nama. |
 
 Aplikasi uji menulis kolom yang sama. Baris Bluetooth-nya berisi kolom RMS, bukan kolom mentah dan
 envelope, sehingga berkas Bluetooth tidak bisa dipakai untuk dataset terbit.

@@ -19,8 +19,9 @@ Session<S>/session<S>_participant<P>/
     session<S>_participant<P>_gesture<G>_trial<T>.dat    samples (16-bit)
 ```
 
-- `S` = session number, `P` = participant number, `G` = gesture number (1 to 12, rest = 13),
-  `T` = trial number within that session, participant and gesture.
+- `S` = session code, `P` = participant code, both exactly as entered in the recording app (for example
+  `S1` and `P01`), `G` = gesture number (1 to 12, rest = 13), `T` = trial number within that session,
+  participant and gesture. Example: `SessionS1/sessionS1_participantP01/sessionS1_participantP01_gesture1_trial1.hea`.
 - Each `.dat` holds one trial: 6 channels (A0 to A5), 1000 samples per second, 16-bit integers.
 - Units are `counts`: the raw 12-bit ADC value (0 to 4095). Volts are not stated yet because the
   amplifier gain must be measured first.
@@ -52,7 +53,7 @@ One row per sample, 1000 rows per second. The columns used by the converter:
 | `gesture` | gesture name or code (P1..P12); empty for rest |
 | `raw_ch1` .. `raw_ch6` | raw ADC counts, channels A0 to A5 |
 | `proc_ch1` .. `proc_ch6` | squared on-device envelope (not used for the published signal) |
-| `participant_id`, `session_id` | codes (P02, S1). Never names. |
+| `participant_id`, `session_id` | codes (P01, S1), used unchanged in the file names. Never names. |
 
 The test app writes the same columns (its Bluetooth rows have RMS columns instead of raw and envelope
 columns, so Bluetooth files cannot be used for the published dataset).
