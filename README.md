@@ -12,14 +12,15 @@ Bahasa Indonesia: [README dalam Bahasa Indonesia](#dokumentasi-dalam-bahasa-indo
 |---|---|---|
 | Database description (content, release conditions) | [DATABASE_DESCRIPTION.md](docs/DATABASE_DESCRIPTION.md) | [DESKRIPSI_BASIS_DATA.md](docs/DESKRIPSI_BASIS_DATA.md) |
 | Usage manual (how to read, check and use the data) | [USAGE_MANUAL.md](docs/USAGE_MANUAL.md) | [PANDUAN_PENGGUNAAN.md](docs/PANDUAN_PENGGUNAAN.md) |
-| Dataset structure (files, columns, labels, rules) | [DATASET_STRUCTURE.md](docs/DATASET_STRUCTURE.md) | [STRUKTUR_DATASET.md](docs/STRUKTUR_DATASET.md) |
+| Dataset structure (WFDB layout, columns, labels, rules) | [DATASET_STRUCTURE.md](docs/DATASET_STRUCTURE.md) | [STRUKTUR_DATASET.md](docs/STRUKTUR_DATASET.md) |
+| PhysioNet publication checklist | [PHYSIONET_CHECKLIST.md](docs/PHYSIONET_CHECKLIST.md) | (English only) |
 
 ## Quick facts
 
 - Participants (planned): 40 adults, two sessions each.
 - Gestures: 12 finger-palm gestures plus rest (13 classes).
 - Signal: 6 surface EMG channels, 1000 Hz, 12-bit.
-- Format: CSV, one file per participant and session.
+- Published format: WFDB (.hea/.dat) per trial, GrabMyo layout. Working format: CSV, one file per participant and session.
 - Personal data: pseudonymous codes only.
 
 ## Contents of this repository
@@ -34,6 +35,10 @@ docs/
 ```
 
 The archived data is released later, with a checksum file. The release location (Zenodo or OSF) will be linked here.
+
+## Tools
+
+- `tools/csv_to_wfdb.py`: converts the session CSV files to the WFDB layout (GrabMyo style), with RECORDS, subject table, gesture list, checksums and conversion record. Needs `pip install wfdb numpy`.
 
 ## Legacy code
 
